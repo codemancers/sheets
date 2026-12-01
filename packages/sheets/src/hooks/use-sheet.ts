@@ -28,10 +28,18 @@ import {
   useTable,
   type ColumnDef,
   type RowData,
+  type Table,
+  type TableFeatures,
   type TableOptions,
 } from '@tanstack/react-table';
+import { useMemo } from 'react';
 import { useCellStatus, type CellStatusState } from './use-cell-status.js';
 import type { RowChangesState } from './use-row-changes.js';
+
+// Use the registry slot type so each sheet can supply a factory for its row type.
+const defaultFacetedUniqueValues: NonNullable<
+  TableFeatures['facetedUniqueValues']
+> = createFacetedUniqueValues();
 
 /**
  * The TanStack features a sheet is built on, and the sort and filter
@@ -53,7 +61,7 @@ const sheetFeatures = tableFeatures({
   sortedRowModel: createSortedRowModel(),
   // Counted per column only when asked for: when a values filter opens.
   facetedRowModel: createFacetedRowModel(),
-  facetedUniqueValues: createFacetedUniqueValues(),
+  facetedUniqueValues: defaultFacetedUniqueValues,
   filterFns: {
     arrIncludes: filterFn_arrIncludes,
     equals: filterFn_equals,
@@ -81,12 +89,20 @@ export type SheetColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<
 
 /**
  * Everything `useTable` takes except `features`, which is the sheet's own —
- * columns are plain TanStack `ColumnDef`s — plus the sheet's editing state.
+ * plus the sheet's editing state and optional factory for values filters.
  */
 export type UseSheetOptions<TData extends RowData> = Omit<
   TableOptions<SheetFeatures, TData>,
   'features'
 > & {
+  /**
+   * Supplies counts for values filters. Pass a stable factory. TanStack keeps
+   * its getter per column, so read the latest counts inside the getter.
+   */
+  facetedUniqueValues?: (
+    table: Table<SheetFeatures, TData>,
+    columnId: string,
+  ) => () => Map<unknown, number>;
   /**
    * The whole `useCellStatus()` state. Not just the map: cells validate
    * their own committed values against the column schema, so they need the
@@ -129,19 +145,27 @@ function defined<T extends object>(values: T): T {
  */
 export function useSheet<TData extends RowData>({
   cellStatus,
+  facetedUniqueValues,
   rowChanges,
   ...options
 }: UseSheetOptions<TData>) {
   // Cells report validation and save failures through this, so every sheet
   // has one, not only those that save per row.
   const ownCellStatus = useCellStatus();
+  const features = useMemo<SheetFeatures>(
+    () =>
+      facetedUniqueValues
+        ? { ...sheetFeatures, facetedUniqueValues }
+        : sheetFeatures,
+    [facetedUniqueValues],
+  );
   const table = useTable(
     {
       enableColumnResizing: true,
       columnResizeMode: 'onChange',
       ...defined(options),
       ...(options.state ? { state: defined(options.state) } : {}),
-      features: sheetFeatures,
+      features,
     },
     (state) => ({
       columnFilters: state.columnFilters,
