@@ -64,10 +64,10 @@ describe('useRowDrawer', () => {
       return (
         <>
           <button type="button" onClick={() => drawer.open('1')}>
-            Open task
+            Open row
           </button>
           {drawer.openRowId && (
-            <div role="dialog" aria-label="Task">
+            <div role="dialog" aria-label="Details">
               <button type="button" autoFocus onClick={drawer.close}>
                 Close
               </button>
@@ -77,7 +77,7 @@ describe('useRowDrawer', () => {
       );
     }
     render(<Harness />);
-    const trigger = screen.getByRole('button', { name: 'Open task' });
+    const trigger = screen.getByRole('button', { name: 'Open row' });
 
     trigger.focus();
     fireEvent.click(trigger);
