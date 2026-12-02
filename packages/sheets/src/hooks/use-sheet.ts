@@ -32,7 +32,7 @@ import {
   type TableFeatures,
   type TableOptions,
 } from '@tanstack/react-table';
-import { useMemo } from 'react';
+import { useState } from 'react';
 import { useCellStatus, type CellStatusState } from './use-cell-status.js';
 import type { RowChangesState } from './use-row-changes.js';
 
@@ -89,15 +89,18 @@ export type SheetColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<
 
 /**
  * Everything `useTable` takes except `features`, which is the sheet's own —
- * plus the sheet's editing state and optional factory for values filters.
+ * columns are plain TanStack `ColumnDef`s — plus the sheet's editing state
+ * and an optional factory for values filters.
  */
 export type UseSheetOptions<TData extends RowData> = Omit<
   TableOptions<SheetFeatures, TData>,
   'features'
 > & {
   /**
-   * Supplies counts for values filters. Pass a stable factory. TanStack keeps
-   * its getter per column, so read the latest counts inside the getter.
+   * Supplies the values and counts for values filters, such as counts from a
+   * server: TanStack's server-side faceting. Read once, on the first render,
+   * so pass it from the start. TanStack keeps each column's getter, so read
+   * the latest counts inside the getter, such as from `table.options.meta`.
    */
   facetedUniqueValues?: (
     table: Table<SheetFeatures, TData>,
@@ -152,12 +155,12 @@ export function useSheet<TData extends RowData>({
   // Cells report validation and save failures through this, so every sheet
   // has one, not only those that save per row.
   const ownCellStatus = useCellStatus();
-  const features = useMemo<SheetFeatures>(
-    () =>
-      facetedUniqueValues
-        ? { ...sheetFeatures, facetedUniqueValues }
-        : sheetFeatures,
-    [facetedUniqueValues],
+  // TanStack reads a table's features once, when it creates the table, so a
+  // factory passed on a later render would be ignored. Take the first one.
+  const [features] = useState<SheetFeatures>(() =>
+    facetedUniqueValues
+      ? { ...sheetFeatures, facetedUniqueValues }
+      : sheetFeatures,
   );
   const table = useTable(
     {
