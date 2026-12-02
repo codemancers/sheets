@@ -5,15 +5,15 @@ import { useSheet, type SheetFeatures } from '../hooks/use-sheet.js';
 import { Sheet } from './sheet.js';
 
 type Row = { id: string; a: string; b: string; c: string };
-const col = createColumnHelper<SheetFeatures, Row>();
-const columns = col.columns([
-  col.accessor('a', { header: 'A' }),
-  col.accessor('b', { header: 'B' }),
-  col.accessor('c', { header: 'C' }),
+const columnHelper = createColumnHelper<SheetFeatures, Row>();
+const columns = columnHelper.columns([
+  columnHelper.accessor('a', { header: 'A' }),
+  columnHelper.accessor('b', { header: 'B' }),
+  columnHelper.accessor('c', { header: 'C' }),
 ]);
 const data = [{ id: '1', a: 'a1', b: 'b1', c: 'c1' }];
 
-function Grid({
+function TestSheet({
   enableColumnOrdering = true,
   fixed,
 }: {
@@ -22,13 +22,13 @@ function Grid({
 }) {
   const sheet = useSheet({
     columns: fixed
-      ? col.columns([
-          col.accessor('a', {
+      ? columnHelper.columns([
+          columnHelper.accessor('a', {
             header: 'A',
             meta: { enableColumnOrdering: false },
           }),
-          col.accessor('b', { header: 'B' }),
-          col.accessor('c', { header: 'C' }),
+          columnHelper.accessor('b', { header: 'B' }),
+          columnHelper.accessor('c', { header: 'C' }),
         ])
       : columns,
     data,
@@ -77,12 +77,12 @@ const cells = () => screen.getAllByRole('cell').map((cell) => cell.textContent);
 
 describe('moving columns', () => {
   it('shows no handles unless asked', () => {
-    render(<Grid enableColumnOrdering={false} />);
+    render(<TestSheet enableColumnOrdering={false} />);
     expect(screen.queryByRole('button', { name: /^Move / })).toBeNull();
   });
 
   it('gives each movable column a handle, but not a fixed one', () => {
-    render(<Grid fixed />);
+    render(<TestSheet fixed />);
     expect(screen.queryByRole('button', { name: 'Move A' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Move B' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Move C' })).toBeTruthy();
@@ -90,7 +90,7 @@ describe('moving columns', () => {
 
   it('moves a column from its menu, keeping focus on the handle', () => {
     vi.useFakeTimers();
-    render(<Grid />);
+    render(<TestSheet />);
     const handle = openMenu('Move A');
 
     const left = screen.getByRole('button', { name: 'Move left' });
@@ -139,7 +139,7 @@ describe('moving columns', () => {
     };
 
     it('lands before or after the header, by the half it is dropped on', () => {
-      render(<Grid />);
+      render(<TestSheet />);
 
       const dataTransfer = drag(
         screen.getByRole('button', { name: 'Move A' }),
@@ -154,25 +154,25 @@ describe('moving columns', () => {
     });
 
     it('drops a column outside a group on the group header', () => {
-      function Grouped() {
+      function GroupedSheet() {
         const sheet = useSheet({
-          columns: col.columns([
-            col.group({
+          columns: columnHelper.columns([
+            columnHelper.group({
               id: 'g',
               header: 'G',
-              columns: col.columns([
-                col.accessor('a', { header: 'A' }),
-                col.accessor('b', { header: 'B' }),
+              columns: columnHelper.columns([
+                columnHelper.accessor('a', { header: 'A' }),
+                columnHelper.accessor('b', { header: 'B' }),
               ]),
             }),
-            col.accessor('c', { header: 'C' }),
+            columnHelper.accessor('c', { header: 'C' }),
           ]),
           data,
           getRowId: (row) => row.id,
         });
         return <Sheet instance={sheet} enableColumnOrdering />;
       }
-      render(<Grouped />);
+      render(<GroupedSheet />);
       expect(headers()).toEqual(['G', 'A', 'B', 'C']);
 
       drag(screen.getByRole('button', { name: 'Move C' }), header('G'), 25);
@@ -181,7 +181,7 @@ describe('moving columns', () => {
     });
 
     it('starts no drag while a column is resized', () => {
-      render(<Grid />);
+      render(<TestSheet />);
       fireEvent.mouseDown(screen.getByRole('separator', { name: 'Resize A' }), {
         clientX: 100,
       });
@@ -198,8 +198,8 @@ describe('moving columns', () => {
     it('refuses a column dragged from another sheet', () => {
       render(
         <>
-          <Grid />
-          <Grid />
+          <TestSheet />
+          <TestSheet />
         </>,
       );
       const [handle] = screen.getAllByRole('button', { name: 'Move A' });

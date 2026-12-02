@@ -14,9 +14,11 @@ import {
 
 type Row = { id: string; name: string };
 
-const column = createColumnHelper<SheetFeatures, Row>();
-const columns = column.columns([column.accessor('name', { header: 'Name' })]);
-const data: Row[] = [
+const columnHelper = createColumnHelper<SheetFeatures, Row>();
+const columns = columnHelper.columns([
+  columnHelper.accessor('name', { header: 'Name' }),
+]);
+const rows: Row[] = [
   { id: '1', name: 'b' },
   { id: '2', name: 'a' },
 ];
@@ -26,7 +28,7 @@ const names = (result: {
 
 describe('useSheet', () => {
   it('sorts in the browser by default', () => {
-    const { result } = renderHook(() => useSheet({ columns, data }));
+    const { result } = renderHook(() => useSheet({ columns, data: rows }));
 
     act(() => result.current.table.getColumn('name')?.toggleSorting(false));
 
@@ -35,7 +37,7 @@ describe('useSheet', () => {
 
   it('leaves the data alone with manualSorting, for server-side sorting', () => {
     const { result } = renderHook(() =>
-      useSheet({ columns, data, manualSorting: true }),
+      useSheet({ columns, data: rows, manualSorting: true }),
     );
 
     act(() => result.current.table.getColumn('name')?.toggleSorting(false));
@@ -50,7 +52,7 @@ describe('useSheet', () => {
     const renders = vi.fn();
     const { result } = renderHook(() => {
       renders();
-      return useSheet({ columns, data });
+      return useSheet({ columns, data: rows });
     });
     const before = renders.mock.calls.length;
 
@@ -64,7 +66,7 @@ describe('useSheet', () => {
   });
 
   it('keeps every state slice but the column widths in table.state', () => {
-    const { result } = renderHook(() => useSheet({ columns, data }));
+    const { result } = renderHook(() => useSheet({ columns, data: rows }));
     const { table } = result.current;
     const resizing = ['columnSizing', 'columnResizing'];
 
@@ -77,7 +79,7 @@ describe('useSheet', () => {
 
   it("counts a column's values, for its filter", () => {
     const { result } = renderHook(() =>
-      useSheet({ columns, data: [...data, { id: '3', name: 'a' }] }),
+      useSheet({ columns, data: [...rows, { id: '3', name: 'a' }] }),
     );
 
     expect(
@@ -91,30 +93,28 @@ describe('useSheet', () => {
   });
 
   it('sorts numbers and dates without a sortFn', () => {
-    type Entry = { id: string; count: number; on: Date };
-    const entries: Entry[] = [
-      { id: '1', count: 10, on: new Date('2026-03-01') },
-      { id: '2', count: 9, on: new Date('2026-01-01') },
+    type Row = { id: string; number: number; date: Date };
+    const rows: Row[] = [
+      { id: '1', number: 10, date: new Date('2026-03-01') },
+      { id: '2', number: 9, date: new Date('2026-01-01') },
     ];
-    const entryColumns: SheetColumnDef<Entry>[] = [
-      { accessorKey: 'count' },
-      { accessorKey: 'on' },
+    const columns: SheetColumnDef<Row>[] = [
+      { accessorKey: 'number' },
+      { accessorKey: 'date' },
     ];
-    const { result } = renderHook(() =>
-      useSheet({ columns: entryColumns, data: entries }),
-    );
+    const { result } = renderHook(() => useSheet({ columns, data: rows }));
     const ids = () =>
       result.current.table.getRowModel().rows.map((row) => row.original.id);
 
-    act(() => result.current.table.getColumn('count')?.toggleSorting(false));
+    act(() => result.current.table.getColumn('number')?.toggleSorting(false));
     expect(ids()).toEqual(['2', '1']);
 
-    act(() => result.current.table.getColumn('on')?.toggleSorting(false));
+    act(() => result.current.table.getColumn('date')?.toggleSorting(false));
     expect(ids()).toEqual(['2', '1']);
   });
 
   it('filters across columns with the global filter', () => {
-    const { result } = renderHook(() => useSheet({ columns, data }));
+    const { result } = renderHook(() => useSheet({ columns, data: rows }));
 
     act(() => result.current.table.setGlobalFilter('a'));
 
@@ -122,12 +122,12 @@ describe('useSheet', () => {
   });
 
   it('reorders columns', () => {
-    const twoColumns = column.columns([
-      column.accessor('id', {}),
-      column.accessor('name', {}),
+    const twoColumns = columnHelper.columns([
+      columnHelper.accessor('id', {}),
+      columnHelper.accessor('name', {}),
     ]);
     const { result } = renderHook(() =>
-      useSheet({ columns: twoColumns, data }),
+      useSheet({ columns: twoColumns, data: rows }),
     );
 
     act(() => result.current.table.setColumnOrder(['name', 'id']));
@@ -147,8 +147,8 @@ describe('useSheet', () => {
     ];
     const { result } = renderHook(() =>
       useSheet({
-        columns: column.columns([
-          column.accessor('name', { sortFn: sortFn_textCaseSensitive }),
+        columns: columnHelper.columns([
+          columnHelper.accessor('name', { sortFn: sortFn_textCaseSensitive }),
         ]),
         data: mixed,
       }),
@@ -163,7 +163,12 @@ describe('useSheet', () => {
     it('leaves the state to the app and reports the change', () => {
       const onSortingChange = vi.fn();
       const { result } = renderHook(() =>
-        useSheet({ columns, data, state: { sorting: [] }, onSortingChange }),
+        useSheet({
+          columns,
+          data: rows,
+          state: { sorting: [] },
+          onSortingChange,
+        }),
       );
 
       act(() => result.current.table.getColumn('name')?.toggleSorting(false));
@@ -177,7 +182,7 @@ describe('useSheet', () => {
       const { result, rerender } = renderHook(() =>
         useSheet({
           columns,
-          data,
+          data: rows,
           state: { sorting },
           onSortingChange: (updater) => {
             sorting =
@@ -200,7 +205,7 @@ describe('useSheet', () => {
       const { result } = renderHook(() =>
         useSheet({
           columns,
-          data,
+          data: rows,
           onSortingChange: undefined,
           state: { sorting: undefined },
         }),
@@ -217,7 +222,7 @@ describe('useSheet', () => {
   describe('cellStatus', () => {
     it('provides its own when none is passed', () => {
       const { result, rerender } = renderHook(() =>
-        useSheet({ columns, data }),
+        useSheet({ columns, data: rows }),
       );
       const first = result.current.cellStatus;
 
@@ -230,7 +235,10 @@ describe('useSheet', () => {
     it('uses the one it is given', () => {
       const { result } = renderHook(() => {
         const cellStatus = useCellStatus();
-        return { cellStatus, sheet: useSheet({ columns, data, cellStatus }) };
+        return {
+          cellStatus,
+          sheet: useSheet({ columns, data: rows, cellStatus }),
+        };
       });
 
       expect(result.current.sheet.cellStatus).toBe(result.current.cellStatus);

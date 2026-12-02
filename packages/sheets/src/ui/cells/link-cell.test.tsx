@@ -5,9 +5,9 @@ import { SheetLinkCell } from './link-cell.js';
 
 describe('SheetLinkCell', () => {
   it('links its text to href', () => {
-    render(<SheetLinkCell href="/projects/7">Project Seven</SheetLinkCell>);
-    const link = screen.getByRole('link', { name: 'Project Seven' });
-    expect(link.getAttribute('href')).toBe('/projects/7');
+    render(<SheetLinkCell href="/rows/7">Alpha</SheetLinkCell>);
+    const link = screen.getByRole('link', { name: 'Alpha' });
+    expect(link.getAttribute('href')).toBe('/rows/7');
   });
 
   it("renders through the app's own link component", () => {
@@ -26,14 +26,14 @@ describe('SheetLinkCell', () => {
       );
     }
     render(
-      <SheetLinkCell href="/projects/7" LinkComponent={RouterLink}>
-        Project Seven
+      <SheetLinkCell href="/rows/7" LinkComponent={RouterLink}>
+        Alpha
       </SheetLinkCell>,
     );
 
-    const link = screen.getByRole('link', { name: 'Project Seven' });
+    const link = screen.getByRole('link', { name: 'Alpha' });
     expect(link.hasAttribute('data-router')).toBe(true);
-    expect(link.getAttribute('href')).toBe('/projects/7');
+    expect(link.getAttribute('href')).toBe('/rows/7');
     // The cell's styling still reaches the app's link.
     expect(link.className).toContain('text-sheet-link');
   });

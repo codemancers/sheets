@@ -160,8 +160,8 @@ describe('useCellStatus', () => {
       act(() => {
         result.current.rejectFieldErrors(
           '7',
-          { project_name: ['Name taken'] },
-          { fieldToColumn: { project_name: 'name' } },
+          { row_name: ['Name taken'] },
+          { fieldToColumn: { row_name: 'name' } },
         );
       });
 

@@ -13,13 +13,13 @@ const renderCell = (onOpen = vi.fn()) => {
   render(
     <div role="row">
       <SheetPrimaryCell
-        href="/projects?id=7"
-        detailHref="/projects/7"
+        href="/rows?id=7"
+        detailHref="/rows/7"
         onOpen={onOpen}
-        openLabel="Open project"
-        detailLabel="Open project details page"
+        openLabel="Open row"
+        detailLabel="Open row details page"
       >
-        Project Seven
+        Alpha
       </SheetPrimaryCell>
     </div>,
   );
@@ -29,13 +29,13 @@ const renderCell = (onOpen = vi.fn()) => {
 describe('SheetPrimaryCell', () => {
   it('renders the name as a link to href', () => {
     renderCell();
-    const link = screen.getByRole('link', { name: 'Project Seven' });
-    expect(link.getAttribute('href')).toBe('/projects?id=7');
+    const link = screen.getByRole('link', { name: 'Alpha' });
+    expect(link.getAttribute('href')).toBe('/rows?id=7');
   });
 
   it('opens the row on plain click instead of navigating', () => {
     const onOpen = renderCell();
-    const link = screen.getByRole('link', { name: 'Project Seven' });
+    const link = screen.getByRole('link', { name: 'Alpha' });
     const navigated = fireEvent.click(link);
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(navigated).toBe(false); // preventDefault() was called
@@ -43,7 +43,7 @@ describe('SheetPrimaryCell', () => {
 
   it('lets modified clicks fall through to native navigation', () => {
     const onOpen = renderCell();
-    const link = screen.getByRole('link', { name: 'Project Seven' });
+    const link = screen.getByRole('link', { name: 'Alpha' });
     // Runs after the cell's handler. jsdom can't navigate, and logs an error
     // when asked to, so the navigation is cancelled once the cell has let it
     // through.
@@ -61,41 +61,41 @@ describe('SheetPrimaryCell', () => {
 
   it('opens the row from the panel icon', () => {
     const onOpen = renderCell();
-    fireEvent.click(screen.getByRole('button', { name: 'Open project' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open row' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('links the detail icon to the full detail page', () => {
     renderCell();
     const detail = screen.getByRole('link', {
-      name: 'Open project details page',
+      name: 'Open row details page',
     });
-    expect(detail.getAttribute('href')).toBe('/projects/7');
+    expect(detail.getAttribute('href')).toBe('/rows/7');
   });
 
   it('omits the detail icon when detailHref is not given (no page of its own)', () => {
     render(
       <div role="row">
         <SheetPrimaryCell
-          href="/projects/3?tab=sprints&id=9"
+          href="/rows/3?tab=details&id=9"
           onOpen={vi.fn()}
-          openLabel="Open sprint"
-          detailLabel="Open sprint details page"
+          openLabel="Open row"
+          detailLabel="Open row details page"
         >
-          Sprint Nine
+          Alpha
         </SheetPrimaryCell>
       </div>,
     );
-    expect(screen.getByRole('button', { name: 'Open sprint' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open row' })).toBeTruthy();
     expect(
-      screen.queryByRole('link', { name: 'Open sprint details page' }),
+      screen.queryByRole('link', { name: 'Open row details page' }),
     ).toBeNull();
   });
 
   it('hides the actions until the row is hovered or focused', () => {
     renderCell();
     const openButton = screen.getByRole('button', {
-      name: 'Open project',
+      name: 'Open row',
     });
     const container = openButton.parentElement;
     expect(container?.className).toContain('opacity-0');
@@ -104,11 +104,9 @@ describe('SheetPrimaryCell', () => {
   });
 
   it('navigates normally without onOpen', () => {
-    render(
-      <SheetPrimaryCell href="#project-7">Project Seven</SheetPrimaryCell>,
-    );
+    render(<SheetPrimaryCell href="#row-7">Alpha</SheetPrimaryCell>);
 
-    const link = screen.getByRole('link', { name: 'Project Seven' });
+    const link = screen.getByRole('link', { name: 'Alpha' });
     // fireEvent.click returns false when the default was prevented.
     expect(fireEvent.click(link)).toBe(true);
     expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
@@ -116,17 +114,17 @@ describe('SheetPrimaryCell', () => {
 
   it('opens the row from the name when there is no href', () => {
     const onOpen = vi.fn();
-    render(<SheetPrimaryCell onOpen={onOpen}>Project Seven</SheetPrimaryCell>);
+    render(<SheetPrimaryCell onOpen={onOpen}>Alpha</SheetPrimaryCell>);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Project Seven' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
 
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('renders plain text with neither href nor onOpen', () => {
-    render(<SheetPrimaryCell>Project Seven</SheetPrimaryCell>);
+    render(<SheetPrimaryCell>Alpha</SheetPrimaryCell>);
 
-    expect(screen.getByText('Project Seven').tagName).toBe('SPAN');
+    expect(screen.getByText('Alpha').tagName).toBe('SPAN');
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -136,18 +134,18 @@ describe('SheetPrimaryCell', () => {
       render(
         <div role="row">
           <SheetPrimaryCell
-            href="/projects?id=7"
-            detailHref="/projects/7"
+            href="/rows?id=7"
+            detailHref="/rows/7"
             onOpen={onOpen}
-            openLabel="Open project"
-            detailLabel="Open project details page"
+            openLabel="Open row"
+            detailLabel="Open row details page"
             editable={{
-              value: 'Project Seven',
+              value: 'Alpha',
               onCommit,
-              placeholder: 'Enter project name...',
+              placeholder: 'Enter a name...',
             }}
           >
-            Project Seven
+            Alpha
           </SheetPrimaryCell>
         </div>,
       );
@@ -161,18 +159,18 @@ describe('SheetPrimaryCell', () => {
     it('lets the editable name fill the cell up to the icons', () => {
       renderEditable();
 
-      expect(
-        screen.getByRole('button', { name: 'Project Seven' }).className,
-      ).toContain('flex-1');
+      expect(screen.getByRole('button', { name: 'Alpha' }).className).toContain(
+        'flex-1',
+      );
     });
 
     it('starts an in-place edit on plain click, without opening the row', () => {
       const { onOpen } = renderEditable();
 
-      expect(screen.queryByRole('link', { name: 'Project Seven' })).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Project Seven' }));
+      expect(screen.queryByRole('link', { name: 'Alpha' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
 
-      expect(screen.getByDisplayValue('Project Seven')).toBeTruthy();
+      expect(screen.getByDisplayValue('Alpha')).toBeTruthy();
       expect(onOpen).not.toHaveBeenCalled();
     });
 
@@ -180,33 +178,31 @@ describe('SheetPrimaryCell', () => {
     it('focuses the input as soon as the editor opens', () => {
       renderEditable();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Project Seven' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
 
-      expect(screen.getByDisplayValue('Project Seven')).toBe(
-        document.activeElement,
-      );
+      expect(screen.getByDisplayValue('Alpha')).toBe(document.activeElement);
     });
 
     it('commits the new name on Enter', () => {
       const { onCommit } = renderEditable();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Project Seven' }));
-      const input = screen.getByDisplayValue('Project Seven');
-      fireEvent.change(input, { target: { value: 'Renamed Seven' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+      const input = screen.getByDisplayValue('Alpha');
+      fireEvent.change(input, { target: { value: 'Beta' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
-      expect(onCommit).toHaveBeenCalledWith('Renamed Seven');
+      expect(onCommit).toHaveBeenCalledWith('Beta');
     });
 
     it('opens on a typed character, which replaces the name', () => {
       const onEditStart = vi.fn();
       render(
-        <SheetPrimaryCell editable={{ value: 'Project Seven', onEditStart }}>
-          Project Seven
+        <SheetPrimaryCell editable={{ value: 'Alpha', onEditStart }}>
+          Alpha
         </SheetPrimaryCell>,
       );
 
-      fireEvent.keyDown(screen.getByRole('button', { name: 'Project Seven' }), {
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Alpha' }), {
         key: 'N',
       });
 
@@ -216,11 +212,9 @@ describe('SheetPrimaryCell', () => {
 
     // Without `editable` the name opens the row, so typing on it does nothing.
     it('ignores typing on a name that is not editable', () => {
-      render(
-        <SheetPrimaryCell onOpen={vi.fn()}>Project Seven</SheetPrimaryCell>,
-      );
+      render(<SheetPrimaryCell onOpen={vi.fn()}>Alpha</SheetPrimaryCell>);
 
-      fireEvent.keyDown(screen.getByRole('button', { name: 'Project Seven' }), {
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Alpha' }), {
         key: 'N',
       });
 
@@ -230,15 +224,13 @@ describe('SheetPrimaryCell', () => {
     it('restores the name and does not commit on Escape', () => {
       const { onCommit } = renderEditable();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Project Seven' }));
-      const input = screen.getByDisplayValue('Project Seven');
+      fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: 'Discarded' } });
       fireEvent.keyDown(input, { key: 'Escape' });
 
       expect(onCommit).not.toHaveBeenCalled();
-      expect(
-        screen.getByRole('button', { name: 'Project Seven' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
     });
 
     // Lets the caller drop a standing error when the user starts fixing it.
@@ -247,20 +239,20 @@ describe('SheetPrimaryCell', () => {
       render(
         <div role="row">
           <SheetPrimaryCell
-            href="/projects?id=7"
+            href="/rows?id=7"
             onOpen={vi.fn()}
             editable={{
-              value: 'Project Seven',
+              value: 'Alpha',
               onCommit: vi.fn(),
               onEditStart,
             }}
           >
-            Project Seven
+            Alpha
           </SheetPrimaryCell>
         </div>,
       );
 
-      fireEvent.click(screen.getByRole('button', { name: 'Project Seven' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
       expect(onEditStart).toHaveBeenCalledTimes(1);
     });
 
@@ -270,12 +262,12 @@ describe('SheetPrimaryCell', () => {
       render(
         <div role="row">
           <SheetPrimaryCell
-            href="/projects?id=7"
+            href="/rows?id=7"
             onOpen={vi.fn()}
             editable={{
               value: '',
               onCommit: vi.fn(),
-              placeholder: 'Enter project name...',
+              placeholder: 'Enter a name...',
             }}
           >
             {''}
@@ -284,7 +276,7 @@ describe('SheetPrimaryCell', () => {
       );
 
       expect(
-        screen.getByRole('button', { name: 'Enter project name...' }),
+        screen.getByRole('button', { name: 'Enter a name...' }),
       ).toBeTruthy();
     });
 
@@ -293,13 +285,13 @@ describe('SheetPrimaryCell', () => {
     it('keeps both navigation affordances on the icons', () => {
       const { onOpen } = renderEditable();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Open project' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open row' }));
       expect(onOpen).toHaveBeenCalledTimes(1);
       expect(
         screen
-          .getByRole('link', { name: 'Open project details page' })
+          .getByRole('link', { name: 'Open row details page' })
           .getAttribute('href'),
-      ).toBe('/projects/7');
+      ).toBe('/rows/7');
     });
   });
 
@@ -313,7 +305,7 @@ describe('SheetPrimaryCell', () => {
         validate: (value: unknown) =>
           typeof value === 'string' && value.length > 0
             ? { value }
-            : { issues: [{ message: 'Project name is required' }] },
+            : { issues: [{ message: 'Name is required' }] },
       },
     };
 
@@ -330,16 +322,16 @@ describe('SheetPrimaryCell', () => {
             value={{ rowId: '7', columnId: 'name', cellStatus }}
           >
             <SheetPrimaryCell
-              href="/projects?id=7"
+              href="/rows?id=7"
               onOpen={vi.fn()}
               editable={{
-                value: 'Project Seven',
+                value: 'Alpha',
                 onCommit,
                 schema: nameSchema,
-                placeholder: 'Enter project name...',
+                placeholder: 'Enter a name...',
               }}
             >
-              {String(refused ?? 'Project Seven')}
+              {String(refused ?? 'Alpha')}
             </SheetPrimaryCell>
           </SheetCellProvider>
           <output data-testid="status">
@@ -350,21 +342,21 @@ describe('SheetPrimaryCell', () => {
     }
 
     const open = () =>
-      fireEvent.click(screen.getByRole('button', { name: /Project Seven/ }));
+      fireEvent.click(screen.getByRole('button', { name: /Alpha/ }));
 
     it('blocks a commit that fails the column schema', () => {
       const onCommit = vi.fn();
       render(<Harness onCommit={onCommit} />);
 
       open();
-      const input = screen.getByDisplayValue('Project Seven');
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: '' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
       expect(onCommit).not.toHaveBeenCalled();
       // Reported on this cell, with the schema's own wording.
       expect(screen.getByTestId('status').textContent).toContain(
-        'Project name is required',
+        'Name is required',
       );
     });
 
@@ -373,11 +365,11 @@ describe('SheetPrimaryCell', () => {
       render(<Harness onCommit={onCommit} />);
 
       open();
-      const input = screen.getByDisplayValue('Project Seven');
-      fireEvent.change(input, { target: { value: 'Renamed Seven' } });
+      const input = screen.getByDisplayValue('Alpha');
+      fireEvent.change(input, { target: { value: 'Beta' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
-      expect(onCommit).toHaveBeenCalledWith('Renamed Seven');
+      expect(onCommit).toHaveBeenCalledWith('Beta');
       expect(screen.getByTestId('status').textContent).toBe('{}');
     });
 
@@ -389,7 +381,7 @@ describe('SheetPrimaryCell', () => {
       );
 
       open();
-      const input = screen.getByDisplayValue('Project Seven');
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: 'Taken' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -405,13 +397,13 @@ describe('SheetPrimaryCell', () => {
       render(<Harness onCommit={vi.fn()} />);
 
       open();
-      const input = screen.getByDisplayValue('Project Seven');
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: '' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
       // Empty refused value shows the placeholder, not a blank cell.
       const placeholder = screen.getByRole('button', {
-        name: 'Enter project name...',
+        name: 'Enter a name...',
       });
       fireEvent.click(placeholder);
 
@@ -424,18 +416,14 @@ describe('SheetPrimaryCell', () => {
       render(<Harness onCommit={vi.fn()} />);
 
       open();
-      const input = screen.getByDisplayValue('Project Seven');
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: '' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Enter project name...' }),
-      );
+      fireEvent.click(screen.getByRole('button', { name: 'Enter a name...' }));
       fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
 
-      expect(
-        screen.getByRole('button', { name: 'Project Seven' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
       expect(screen.getByTestId('status').textContent).toBe('{}');
     });
   });
@@ -451,7 +439,7 @@ describe('SheetPrimaryCell', () => {
         validate: (value: unknown) =>
           typeof value === 'string' && value.length > 0
             ? { value }
-            : { issues: [{ message: 'Project name is required' }] },
+            : { issues: [{ message: 'Name is required' }] },
       },
     };
 
@@ -480,15 +468,15 @@ describe('SheetPrimaryCell', () => {
             }}
           >
             <SheetPrimaryCell
-              href="/projects?id=7"
+              href="/rows?id=7"
               onOpen={vi.fn()}
               editable={{
-                value: 'Project Seven',
+                value: 'Alpha',
                 schema: nameSchema,
-                placeholder: 'Enter project name...',
+                placeholder: 'Enter a name...',
               }}
             >
-              Project Seven
+              Alpha
             </SheetPrimaryCell>
           </SheetCellProvider>
           <output data-testid="status">
@@ -499,8 +487,8 @@ describe('SheetPrimaryCell', () => {
     }
 
     const editTo = (value: string) => {
-      fireEvent.click(screen.getByRole('button', { name: /Project Seven/ }));
-      const input = screen.getByDisplayValue('Project Seven');
+      fireEvent.click(screen.getByRole('button', { name: /Alpha/ }));
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value } });
       fireEvent.keyDown(input, { key: 'Enter' });
     };
@@ -513,7 +501,7 @@ describe('SheetPrimaryCell', () => {
 
       await waitFor(() =>
         expect(screen.getByTestId('status').textContent).toContain(
-          'Project name is required',
+          'Name is required',
         ),
       );
       expect(onSubmitRow).not.toHaveBeenCalled();
@@ -556,13 +544,11 @@ describe('SheetPrimaryCell', () => {
       );
       fireEvent.click(screen.getByRole('button', { name: 'Taken' }));
       const input = screen.getByDisplayValue('Taken');
-      fireEvent.change(input, { target: { value: 'Project Seven' } });
+      fireEvent.change(input, { target: { value: 'Alpha' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
       expect(onSubmitRow).toHaveBeenCalledTimes(1);
-      expect(
-        screen.getByRole('button', { name: 'Project Seven' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
       expect(screen.getByTestId('status').textContent).toBe('{}');
     });
 
@@ -570,11 +556,11 @@ describe('SheetPrimaryCell', () => {
       const onSubmitRow = vi.fn();
       render(<StagedHarness onSubmitRow={onSubmitRow} />);
 
-      editTo('Renamed Seven');
+      editTo('Beta');
 
       await waitFor(() =>
         expect(onSubmitRow).toHaveBeenCalledWith('7', {
-          name: 'Renamed Seven',
+          name: 'Beta',
         }),
       );
     });

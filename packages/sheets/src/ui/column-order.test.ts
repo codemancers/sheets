@@ -5,7 +5,7 @@ import { useSheet, type SheetFeatures } from '../hooks/use-sheet.js';
 import { canDropOn, moveColumn, moveTargets } from './column-order.js';
 
 type Row = { a: string; b: string; c: string; d: string; e: string };
-const col = createColumnHelper<SheetFeatures, Row>();
+const columnHelper = createColumnHelper<SheetFeatures, Row>();
 const data: Row[] = [];
 
 function sheet(
@@ -36,10 +36,10 @@ function sheet(
   return { table, column, order, move, targets };
 }
 
-const flat = col.columns([
-  col.accessor('a', {}),
-  col.accessor('b', {}),
-  col.accessor('c', {}),
+const flat = columnHelper.columns([
+  columnHelper.accessor('a', {}),
+  columnHelper.accessor('b', {}),
+  columnHelper.accessor('c', {}),
 ]);
 
 describe('column order', () => {
@@ -69,10 +69,10 @@ describe('column order', () => {
 
   it('keeps a fixed column where it is, and moves others around it', () => {
     const { move, order, targets } = sheet(
-      col.columns([
-        col.accessor('a', {}),
-        col.accessor('b', { meta: { enableColumnOrdering: false } }),
-        col.accessor('c', {}),
+      columnHelper.columns([
+        columnHelper.accessor('a', {}),
+        columnHelper.accessor('b', { meta: { enableColumnOrdering: false } }),
+        columnHelper.accessor('c', {}),
       ]),
     );
     expect(targets('b')).toEqual({ before: undefined, after: undefined });
@@ -102,17 +102,23 @@ describe('column order', () => {
   });
 
   describe('with groups', () => {
-    const grouped = col.columns([
-      col.group({
+    const grouped = columnHelper.columns([
+      columnHelper.group({
         id: 'g',
         header: 'G',
-        columns: col.columns([col.accessor('a', {}), col.accessor('b', {})]),
+        columns: columnHelper.columns([
+          columnHelper.accessor('a', {}),
+          columnHelper.accessor('b', {}),
+        ]),
       }),
-      col.accessor('c', {}),
-      col.group({
+      columnHelper.accessor('c', {}),
+      columnHelper.group({
         id: 'h',
         header: 'H',
-        columns: col.columns([col.accessor('d', {}), col.accessor('e', {})]),
+        columns: columnHelper.columns([
+          columnHelper.accessor('d', {}),
+          columnHelper.accessor('e', {}),
+        ]),
       }),
     ]);
 

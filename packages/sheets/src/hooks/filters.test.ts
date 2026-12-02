@@ -4,22 +4,22 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { textFilter, valuesFilter } from './filters.js';
 import { useSheet, type SheetFeatures } from './use-sheet.js';
 
-type Row = { id: string; name: string; status: string };
+type Row = { id: string; name: string; category: string };
 
-const column = createColumnHelper<SheetFeatures, Row>();
-const columns = column.columns([
-  column.accessor('name', { filterFn: textFilter }),
-  column.accessor('status', { filterFn: valuesFilter }),
+const columnHelper = createColumnHelper<SheetFeatures, Row>();
+const columns = columnHelper.columns([
+  columnHelper.accessor('name', { filterFn: textFilter }),
+  columnHelper.accessor('category', { filterFn: valuesFilter }),
 ]);
-const data: Row[] = [
-  { id: '1', name: 'Alpha', status: 'Todo' },
-  { id: '2', name: 'Beta', status: 'Done' },
-  { id: '3', name: 'alphabet', status: 'In progress' },
+const rows: Row[] = [
+  { id: '1', name: 'Alpha', category: 'A' },
+  { id: '2', name: 'Beta', category: 'B' },
+  { id: '3', name: 'alphabet', category: 'AB' },
 ];
 
 function filterBy(columnId: string, value: unknown) {
   const { result } = renderHook(() =>
-    useSheet({ columns, data, getRowId: (row) => row.id }),
+    useSheet({ columns, data: rows, getRowId: (row) => row.id }),
   );
   act(() => result.current.table.getColumn(columnId)?.setFilterValue(value));
   return {
@@ -40,15 +40,15 @@ describe('textFilter', () => {
 
 describe('valuesFilter', () => {
   it('keeps the rows whose value is one of the picked values', () => {
-    expect(filterBy('status', ['Todo', 'Done']).ids).toEqual(['1', '2']);
+    expect(filterBy('category', ['A', 'B']).ids).toEqual(['1', '2']);
   });
 
   it('matches whole values, not parts of them', () => {
-    expect(filterBy('status', ['progress']).ids).toEqual([]);
+    expect(filterBy('category', ['B']).ids).toEqual(['2']);
   });
 
   it('drops the filter when nothing is picked', () => {
-    const { ids, filters } = filterBy('status', []);
+    const { ids, filters } = filterBy('category', []);
 
     expect(filters).toEqual([]);
     expect(ids).toEqual(['1', '2', '3']);

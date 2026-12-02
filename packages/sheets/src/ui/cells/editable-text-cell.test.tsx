@@ -19,7 +19,7 @@ const renderCell = (
   const onCancel = vi.fn();
   render(
     <SheetEditableTextCell
-      value="Project One"
+      value="Alpha"
       onCommit={onCommit}
       onCancel={onCancel}
       autoFocus
@@ -33,11 +33,11 @@ describe('SheetEditableTextCell', () => {
   it('commits a changed value on Enter', () => {
     const { onCommit } = renderCell();
 
-    const input = screen.getByDisplayValue('Project One');
-    fireEvent.change(input, { target: { value: 'Renamed One' } });
+    const input = screen.getByDisplayValue('Alpha');
+    fireEvent.change(input, { target: { value: 'Beta' } });
     fireEvent.keyDown(input, { key: 'Enter' });
 
-    expect(onCommit).toHaveBeenCalledWith('Renamed One');
+    expect(onCommit).toHaveBeenCalledWith('Beta');
   });
 
   // Callers must not rely on onCommit to learn that editing ended.
@@ -46,7 +46,7 @@ describe('SheetEditableTextCell', () => {
   it('calls onCancel, not onCommit, when Enter leaves the value unchanged', () => {
     const { onCommit, onCancel } = renderCell();
 
-    fireEvent.keyDown(screen.getByDisplayValue('Project One'), {
+    fireEvent.keyDown(screen.getByDisplayValue('Alpha'), {
       key: 'Enter',
     });
 
@@ -57,7 +57,7 @@ describe('SheetEditableTextCell', () => {
   it('calls onCancel, not onCommit, when focus leaves an unchanged value', () => {
     const { onCommit, onCancel } = renderCell();
 
-    fireEvent.blur(screen.getByDisplayValue('Project One'));
+    fireEvent.blur(screen.getByDisplayValue('Alpha'));
 
     expect(onCommit).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -67,7 +67,7 @@ describe('SheetEditableTextCell', () => {
   it('ignores Enter while an IME composition is in progress', () => {
     const { onCommit } = renderCell();
 
-    const input = screen.getByDisplayValue('Project One');
+    const input = screen.getByDisplayValue('Alpha');
     fireEvent.change(input, { target: { value: 'プロジェクト' } });
     fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
     // Safari reports the confirming keydown as keyCode 229 instead.
@@ -81,9 +81,9 @@ describe('SheetEditableTextCell', () => {
   });
 
   it('focuses the editor as soon as it opens', () => {
-    render(<SheetEditableTextCell value="Project One" />);
+    render(<SheetEditableTextCell value="Alpha" />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Project One' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
 
     expect(document.activeElement).toBe(screen.getByRole('textbox'));
   });
@@ -91,20 +91,20 @@ describe('SheetEditableTextCell', () => {
   it('discards the draft on Escape', () => {
     const { onCommit, onCancel } = renderCell();
 
-    const input = screen.getByDisplayValue('Project One');
+    const input = screen.getByDisplayValue('Alpha');
     fireEvent.change(input, { target: { value: 'Discarded' } });
     fireEvent.keyDown(input, { key: 'Escape' });
 
     expect(onCommit).not.toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button').textContent).toBe('Project One');
+    expect(screen.getByRole('button').textContent).toBe('Alpha');
   });
 
   it('commits on blur, and only once', () => {
     const { onCommit } = renderCell();
 
-    const input = screen.getByDisplayValue('Project One');
-    fireEvent.change(input, { target: { value: 'Renamed One' } });
+    const input = screen.getByDisplayValue('Alpha');
+    fireEvent.change(input, { target: { value: 'Beta' } });
     fireEvent.blur(input);
     fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -115,7 +115,7 @@ describe('SheetEditableTextCell', () => {
   // SheetPrimaryCell. Reporting needs a Sheet, so the scope is provided here.
   // Data entry, as in a spreadsheet: a focused cell opens on the key typed.
   describe('typing into the cell', () => {
-    const cell = () => screen.getByRole('button', { name: 'Project One' });
+    const cell = () => screen.getByRole('button', { name: 'Alpha' });
     const editor = () => screen.queryByRole<HTMLInputElement>('textbox');
 
     it('opens on a typed character, which replaces the value', () => {
@@ -134,7 +134,7 @@ describe('SheetEditableTextCell', () => {
 
       fireEvent.keyDown(cell(), { key: 'F2' });
 
-      expect(editor()?.value).toBe('Project One');
+      expect(editor()?.value).toBe('Alpha');
     });
 
     // Space presses the button, which opens the editor with the value kept.
@@ -174,7 +174,7 @@ describe('SheetEditableTextCell', () => {
         validate: (value: unknown) =>
           typeof value === 'string' && value.length > 0
             ? { value }
-            : { issues: [{ message: 'Title is required' }] },
+            : { issues: [{ message: 'Name is required' }] },
       },
     };
 
@@ -183,13 +183,13 @@ describe('SheetEditableTextCell', () => {
       return (
         <div role="row">
           <SheetCellProvider
-            value={{ rowId: '7', columnId: 'title', cellStatus }}
+            value={{ rowId: '7', columnId: 'name', cellStatus }}
           >
             <SheetEditableTextCell
-              value="Task Seven"
+              value="Alpha"
               onCommit={onCommit}
               schema={required}
-              placeholder="Enter a title..."
+              placeholder="Enter a name..."
             />
           </SheetCellProvider>
           <output data-testid="status">
@@ -200,8 +200,8 @@ describe('SheetEditableTextCell', () => {
     }
 
     const editTo = (next: string) => {
-      fireEvent.click(screen.getByRole('button', { name: /Task Seven/ }));
-      const input = screen.getByDisplayValue('Task Seven');
+      fireEvent.click(screen.getByRole('button', { name: /Alpha/ }));
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: next } });
       fireEvent.keyDown(input, { key: 'Enter' });
     };
@@ -214,7 +214,7 @@ describe('SheetEditableTextCell', () => {
 
       expect(onCommit).not.toHaveBeenCalled();
       expect(screen.getByTestId('status').textContent).toContain(
-        'Title is required',
+        'Name is required',
       );
     });
 
@@ -222,9 +222,9 @@ describe('SheetEditableTextCell', () => {
       const onCommit = vi.fn();
       render(<Harness onCommit={onCommit} />);
 
-      editTo('Renamed Seven');
+      editTo('Beta');
 
-      expect(onCommit).toHaveBeenCalledWith('Renamed Seven');
+      expect(onCommit).toHaveBeenCalledWith('Beta');
       expect(screen.getByTestId('status').textContent).toBe('{}');
     });
 
@@ -234,7 +234,7 @@ describe('SheetEditableTextCell', () => {
       render(<Harness onCommit={vi.fn()} />);
 
       editTo('');
-      fireEvent.click(screen.getByRole('button', { name: 'Enter a title...' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enter a name...' }));
 
       expect(screen.getByTestId('status').textContent).toBe('{}');
       expect(screen.getByRole('textbox')).toHaveProperty('value', '');
@@ -246,11 +246,11 @@ describe('SheetEditableTextCell', () => {
       render(<Harness onCommit={vi.fn()} />);
 
       editTo('');
-      fireEvent.click(screen.getByRole('button', { name: 'Enter a title...' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enter a name...' }));
       fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
 
       expect(screen.getByTestId('status').textContent).toContain(
-        'Title is required',
+        'Name is required',
       );
     });
 
@@ -259,13 +259,13 @@ describe('SheetEditableTextCell', () => {
       render(<Harness onCommit={onCommit} />);
 
       editTo('');
-      fireEvent.click(screen.getByRole('button', { name: 'Enter a title...' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enter a name...' }));
       const input = screen.getByRole('textbox');
-      fireEvent.change(input, { target: { value: 'Task Seven' } });
+      fireEvent.change(input, { target: { value: 'Alpha' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
       expect(onCommit).not.toHaveBeenCalled();
-      expect(screen.getByRole('button', { name: 'Task Seven' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
       expect(screen.getByTestId('status').textContent).toBe('{}');
     });
 
@@ -287,10 +287,10 @@ describe('SheetEditableTextCell', () => {
         return (
           <div role="row">
             <SheetCellProvider
-              value={{ rowId: '7', columnId: 'title', cellStatus }}
+              value={{ rowId: '7', columnId: 'name', cellStatus }}
             >
               <SheetEditableTextCell
-                value="Task Seven"
+                value="Alpha"
                 onCommit={onCommit}
                 schema={checkedLater}
               />
@@ -324,14 +324,14 @@ describe('SheetEditableTextCell', () => {
       const onCommit = vi.fn();
       render(
         <SheetEditableTextCell
-          value="Task Seven"
+          value="Alpha"
           onCommit={onCommit}
           schema={required}
           autoFocus
         />,
       );
 
-      const input = screen.getByDisplayValue('Task Seven');
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: '' } });
       fireEvent.keyDown(input, { key: 'Enter' });
 
@@ -342,7 +342,7 @@ describe('SheetEditableTextCell', () => {
   // What onCommit reports back, shown on the cell the way a refused value is.
   describe('commit results', () => {
     function ResultHarness({
-      value = 'Task Seven',
+      value = 'Alpha',
       onCommit,
       onCancel,
     }: {
@@ -354,13 +354,13 @@ describe('SheetEditableTextCell', () => {
       return (
         <div role="row">
           <SheetCellProvider
-            value={{ rowId: '7', columnId: 'title', cellStatus }}
+            value={{ rowId: '7', columnId: 'name', cellStatus }}
           >
             <SheetEditableTextCell
               value={value}
               onCommit={onCommit}
               onCancel={onCancel}
-              placeholder="New task"
+              placeholder="New row"
             />
           </SheetCellProvider>
           <output data-testid="status">
@@ -384,7 +384,7 @@ describe('SheetEditableTextCell', () => {
         />,
       );
 
-      editTo('Task Seven', 'Taken');
+      editTo('Alpha', 'Taken');
 
       await waitFor(() =>
         expect(screen.getByTestId('status').textContent).toContain(
@@ -403,16 +403,14 @@ describe('SheetEditableTextCell', () => {
         />,
       );
 
-      editTo('Task Seven', 'Renamed Seven');
+      editTo('Alpha', 'Beta');
 
       await waitFor(() =>
         expect(screen.getByTestId('status').textContent).toContain(
           'Could not save. Check your connection.',
         ),
       );
-      expect(
-        screen.getByRole('button', { name: 'Renamed Seven' }),
-      ).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Beta' })).toBeTruthy();
     });
 
     // Otherwise the cell flashes back to the old value, or to the placeholder
@@ -429,13 +427,11 @@ describe('SheetEditableTextCell', () => {
         />,
       );
 
-      editTo('Task Seven', 'Renamed Seven');
-      expect(
-        screen.getByRole('button', { name: 'Renamed Seven' }),
-      ).toBeTruthy();
+      editTo('Alpha', 'Beta');
+      expect(screen.getByRole('button', { name: 'Beta' })).toBeTruthy();
 
       await act(async () => finish?.());
-      expect(screen.getByRole('button', { name: 'Task Seven' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Alpha' })).toBeTruthy();
     });
 
     it('retries a refused value committed again unchanged', async () => {
@@ -445,7 +441,7 @@ describe('SheetEditableTextCell', () => {
         .mockResolvedValueOnce(undefined);
       render(<ResultHarness onCommit={onCommit} />);
 
-      editTo('Task Seven', 'Taken');
+      editTo('Alpha', 'Taken');
       await waitFor(() =>
         expect(screen.getByRole('button', { name: 'Taken' })).toBeTruthy(),
       );
@@ -464,7 +460,7 @@ describe('SheetEditableTextCell', () => {
           <ResultHarness value="" onCommit={onCommit} onCancel={onCancel} />,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'New task' }));
+        fireEvent.click(screen.getByRole('button', { name: 'New row' }));
         fireEvent.blur(screen.getByRole('textbox'));
 
         expect(onCommit).not.toHaveBeenCalled();
@@ -481,7 +477,7 @@ describe('SheetEditableTextCell', () => {
           />,
         );
 
-        editTo('New task', 'Taken');
+        editTo('New row', 'Taken');
         await waitFor(() =>
           expect(screen.getByRole('button', { name: 'Taken' })).toBeTruthy(),
         );
@@ -508,10 +504,10 @@ describe('SheetEditableTextCell', () => {
       return (
         <div role="row">
           <SheetCellProvider
-            value={{ rowId: '7', columnId: 'title', cellStatus, rowChanges }}
+            value={{ rowId: '7', columnId: 'name', cellStatus, rowChanges }}
           >
             <SheetEditableTextCell
-              value="Task Seven"
+              value="Alpha"
               stage={stage}
               onCommit={onCommit}
             />
@@ -521,8 +517,8 @@ describe('SheetEditableTextCell', () => {
     }
 
     const editTo = (next: string) => {
-      fireEvent.click(screen.getByRole('button', { name: 'Task Seven' }));
-      const input = screen.getByDisplayValue('Task Seven');
+      fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+      const input = screen.getByDisplayValue('Alpha');
       fireEvent.change(input, { target: { value: next } });
       fireEvent.keyDown(input, { key: 'Enter' });
     };
@@ -534,11 +530,11 @@ describe('SheetEditableTextCell', () => {
         <StagedHarness stage onCommit={onCommit} onSubmitRow={onSubmitRow} />,
       );
 
-      editTo('Renamed Seven');
+      editTo('Beta');
 
       await waitFor(() =>
         expect(onSubmitRow).toHaveBeenCalledWith('7', {
-          title: 'Renamed Seven',
+          name: 'Beta',
         }),
       );
       expect(onCommit).not.toHaveBeenCalled();
@@ -550,9 +546,9 @@ describe('SheetEditableTextCell', () => {
       const onSubmitRow = vi.fn();
       render(<StagedHarness onCommit={onCommit} onSubmitRow={onSubmitRow} />);
 
-      editTo('Renamed Seven');
+      editTo('Beta');
 
-      expect(onCommit).toHaveBeenCalledWith('Renamed Seven');
+      expect(onCommit).toHaveBeenCalledWith('Beta');
       expect(onSubmitRow).not.toHaveBeenCalled();
     });
   });
