@@ -4,8 +4,8 @@ import { SheetTextCell } from './text-cell.js';
 
 describe('SheetTextCell', () => {
   it('shows its text', () => {
-    render(<SheetTextCell>Project Seven</SheetTextCell>);
-    expect(screen.getByText('Project Seven')).toBeTruthy();
+    render(<SheetTextCell>Alpha</SheetTextCell>);
+    expect(screen.getByText('Alpha')).toBeTruthy();
   });
 
   it('uses the muted colour when muted', () => {
