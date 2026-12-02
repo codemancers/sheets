@@ -2,7 +2,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createColumnHelper } from '@tanstack/react-table';
 import { textFilter, valuesFilter } from '../hooks/filters.js';
-import { useSheet, type SheetFeatures } from '../hooks/use-sheet.js';
+import {
+  useSheet,
+  type SheetFeatures,
+  type UseSheetOptions,
+} from '../hooks/use-sheet.js';
 import { Sheet } from './sheet.js';
 
 type Task = { id: string; title: string; status: string; owner: string };
@@ -113,6 +117,36 @@ describe('SheetColumnFilter', () => {
       screen.getByRole('checkbox', { name: 'Todo 0' }).matches(':checked'),
     ).toBe(true);
     expect(screen.getByRole('checkbox', { name: 'Done 1' })).toBeTruthy();
+  });
+
+  it('shows the latest server counts while the values filter is open', () => {
+    type Facets = Record<string, Map<string, number>>;
+    const facetedUniqueValues: NonNullable<
+      UseSheetOptions<Task>['facetedUniqueValues']
+    > = (table, columnId) => () => {
+      const { facets } = table.options.meta as { facets: Facets };
+      return facets[columnId] ?? new Map();
+    };
+    function ServerTasks({ facets }: { facets: Facets }) {
+      const sheet = useSheet({
+        columns,
+        data: tasks,
+        manualFiltering: true,
+        meta: { facets },
+        facetedUniqueValues,
+      });
+      return <Sheet instance={sheet} />;
+    }
+
+    const { rerender } = render(
+      <ServerTasks facets={{ status: new Map([['Done', 30]]) }} />,
+    );
+    openFilter('Filter Status');
+    expect(screen.getByRole('checkbox', { name: 'Done 30' })).toBeTruthy();
+
+    rerender(<ServerTasks facets={{ status: new Map([['Blocked', 12]]) }} />);
+    expect(screen.getByRole('checkbox', { name: 'Blocked 12' })).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: 'Done 30' })).toBeNull();
   });
 
   it('clears its column and closes', () => {

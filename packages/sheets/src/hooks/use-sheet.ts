@@ -28,10 +28,18 @@ import {
   useTable,
   type ColumnDef,
   type RowData,
+  type Table,
+  type TableFeatures,
   type TableOptions,
 } from '@tanstack/react-table';
+import { useState } from 'react';
 import { useCellStatus, type CellStatusState } from './use-cell-status.js';
 import type { RowChangesState } from './use-row-changes.js';
+
+// Use the registry slot type so each sheet can supply a factory for its row type.
+const defaultFacetedUniqueValues: NonNullable<
+  TableFeatures['facetedUniqueValues']
+> = createFacetedUniqueValues();
 
 /**
  * The TanStack features a sheet is built on, and the sort and filter
@@ -53,7 +61,7 @@ const sheetFeatures = tableFeatures({
   sortedRowModel: createSortedRowModel(),
   // Counted per column only when asked for: when a values filter opens.
   facetedRowModel: createFacetedRowModel(),
-  facetedUniqueValues: createFacetedUniqueValues(),
+  facetedUniqueValues: defaultFacetedUniqueValues,
   filterFns: {
     arrIncludes: filterFn_arrIncludes,
     equals: filterFn_equals,
@@ -81,12 +89,23 @@ export type SheetColumnDef<TData extends RowData, TValue = unknown> = ColumnDef<
 
 /**
  * Everything `useTable` takes except `features`, which is the sheet's own —
- * columns are plain TanStack `ColumnDef`s — plus the sheet's editing state.
+ * columns are plain TanStack `ColumnDef`s — plus the sheet's editing state
+ * and an optional factory for values filters.
  */
 export type UseSheetOptions<TData extends RowData> = Omit<
   TableOptions<SheetFeatures, TData>,
   'features'
 > & {
+  /**
+   * Supplies the values and counts for values filters, such as counts from a
+   * server: TanStack's server-side faceting. Read once, on the first render,
+   * so pass it from the start. TanStack keeps each column's getter, so read
+   * the latest counts inside the getter, such as from `table.options.meta`.
+   */
+  facetedUniqueValues?: (
+    table: Table<SheetFeatures, TData>,
+    columnId: string,
+  ) => () => Map<unknown, number>;
   /**
    * The whole `useCellStatus()` state. Not just the map: cells validate
    * their own committed values against the column schema, so they need the
@@ -129,19 +148,27 @@ function defined<T extends object>(values: T): T {
  */
 export function useSheet<TData extends RowData>({
   cellStatus,
+  facetedUniqueValues,
   rowChanges,
   ...options
 }: UseSheetOptions<TData>) {
   // Cells report validation and save failures through this, so every sheet
   // has one, not only those that save per row.
   const ownCellStatus = useCellStatus();
+  // TanStack reads a table's features once, when it creates the table, so a
+  // factory passed on a later render would be ignored. Take the first one.
+  const [features] = useState<SheetFeatures>(() =>
+    facetedUniqueValues
+      ? { ...sheetFeatures, facetedUniqueValues }
+      : sheetFeatures,
+  );
   const table = useTable(
     {
       enableColumnResizing: true,
       columnResizeMode: 'onChange',
       ...defined(options),
       ...(options.state ? { state: defined(options.state) } : {}),
-      features: sheetFeatures,
+      features,
     },
     (state) => ({
       columnFilters: state.columnFilters,

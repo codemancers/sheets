@@ -174,7 +174,7 @@ Columns without one of these have no filter button. When the filters leave no ro
 
 - For an order that isn't alphabetical, such as statuses in workflow order, give the column a `sortFn`.
 
-**Server-side data.** Set TanStack's manual flags (`manualSorting`, `manualFiltering`) and control the state. The sheet then reports the sort and the filters, and your data layer applies them. With `manualFiltering`, a `valuesFilter` checklist lists the values in the rows you've loaded.
+**Server-side data.** Set TanStack's manual flags (`manualSorting`, `manualFiltering`) and control the state. The sheet then reports the sort and the filters, and your data layer applies them. By default, the values filter lists and counts only the rows you load.
 
 ```tsx
 const [sorting, setSorting] = useState<SortingState>([]);
@@ -192,7 +192,24 @@ const sheet = useSheet({
 
 Any state you don't control (column widths, visibility, order) is managed by the table. Change handlers receive TanStack updaters, so a React state setter works as it is.
 
-With `manualFiltering`, a `valuesFilter` checklist lists the values in the rows you've loaded.
+To show choices and counts from the whole dataset, pass a `facetedUniqueValues` factory to `useSheet`. For each column, have the server count rows that match the other active filters, excluding that column's own filter. The factory serves every values filter in the sheet, so count each of their columns.
+
+The sheet reads the factory once, on the first render, so define it outside your component and pass it from the start. TanStack keeps each column's getter, so read the latest response inside the getter. It runs before the first response arrives too, so allow for no counts yet. See [TanStack's server-side faceting guide](https://tanstack.com/table/v9/docs/framework/react/guide/column-faceting#custom-server-side-faceting).
+
+```tsx
+import { useSheet, type UseSheetOptions } from '@codemancers/sheets';
+
+type Facets = Record<string, Map<string, number>>;
+
+const facetedUniqueValues: NonNullable<UseSheetOptions<Task>['facetedUniqueValues']> = (table, columnId) => () => {
+  const meta = table.options.meta as { facets?: Facets } | undefined;
+  return meta?.facets?.[columnId] ?? new Map();
+};
+
+function useServerSheet(data: Task[], facets: Facets | undefined) {
+  return useSheet({ columns, data, manualFiltering: true, meta: { facets }, facetedUniqueValues });
+}
+```
 
 ### Feature set
 
@@ -674,17 +691,17 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 
 ### `@codemancers/sheets`
 
-| Export                                     | What it is                                                                                                                                                                                                                                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `useSheet(options)`                        | `useTable` with the sheet's feature set, plus `cellStatus` and `rowChanges`. Returns `{ table, cellStatus, rowChanges }`, where `cellStatus` is the one you passed or the sheet's own. `table.state` leaves out `columnSizing` and `columnResizing`.                                 |
-| `useCellStatus()`                          | Per-cell outcomes: `setCellSaved`, `rejectCellValue`, `rejectFieldErrors`, `clearCellStatus`, `abandonCellValueChange`, `setCellDirty`, `setCellSaving`, `statuses`, `rejectedCellValue`.                                                                                            |
-| `useRowChanges(options)`                   | The per-row save buffer. Options: `onSubmitRow`, `cellStatus`, `flush`, `transportErrorMessage`. Returns `stageCellValue`, `discardCellValue`, `stagedCellValue`, `hasStagedChanges`, `flushAll`.                                                                                    |
-| `useInlineEdit(options)`                   | Edit-in-place state for a text editor: `isEditing`, `beginEdit(draft?)`, `commit`, `cancel`, `inputProps`, `triggerRef`. Calls `onCancel` on Escape, and when an edit ends unchanged.                                                                                                |
-| `useRowDrawer(options?)`                   | Which row is open in a drawer or panel: `openRowId`, `open`, `close`, `toggle`, `isOpen`. Options: `openRowId` and `onOpenRowIdChange` to control it, or `defaultOpenRowId`.                                                                                                         |
-| `useSheetCellEditing(schema?)`             | The editing context for a cell, for building your own (see above).                                                                                                                                                                                                                   |
-| `textFilter`, `valuesFilter`               | Filter functions for a column's `filterFn`: the text it contains, or one of a checklist of values. Either one gives the column's header a filter button.                                                                                                                             |
-| `SheetCellProvider`, `useSheetCellScope()` | The row, column and editing context a cell reads.                                                                                                                                                                                                                                    |
-| Types                                      | `SheetInstance`, `UseSheetOptions`, `SheetFeatures`, `SheetColumnDef`, `CellStatus`, `CellStatusState`, `RowChanges`, `RowChangesState`, `RowSubmitResult`, `RowFlushPolicy`, `RowDrawerState`, `UseRowDrawerOptions`, `CellCommitResult`, `SheetCellValidator`, `StandardSchemaV1`. |
+| Export                                     | What it is                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useSheet(options)`                        | `useTable` with the sheet's feature set, plus `cellStatus`, `rowChanges` and an optional `facetedUniqueValues` factory. Returns `{ table, cellStatus, rowChanges }`, where `cellStatus` is the one you passed or the sheet's own. `table.state` leaves out `columnSizing` and `columnResizing`. |
+| `useCellStatus()`                          | Per-cell outcomes: `setCellSaved`, `rejectCellValue`, `rejectFieldErrors`, `clearCellStatus`, `abandonCellValueChange`, `setCellDirty`, `setCellSaving`, `statuses`, `rejectedCellValue`.                                                                                                       |
+| `useRowChanges(options)`                   | The per-row save buffer. Options: `onSubmitRow`, `cellStatus`, `flush`, `transportErrorMessage`. Returns `stageCellValue`, `discardCellValue`, `stagedCellValue`, `hasStagedChanges`, `flushAll`.                                                                                               |
+| `useInlineEdit(options)`                   | Edit-in-place state for a text editor: `isEditing`, `beginEdit(draft?)`, `commit`, `cancel`, `inputProps`, `triggerRef`. Calls `onCancel` on Escape, and when an edit ends unchanged.                                                                                                           |
+| `useRowDrawer(options?)`                   | Which row is open in a drawer or panel: `openRowId`, `open`, `close`, `toggle`, `isOpen`. Options: `openRowId` and `onOpenRowIdChange` to control it, or `defaultOpenRowId`.                                                                                                                    |
+| `useSheetCellEditing(schema?)`             | The editing context for a cell, for building your own (see above).                                                                                                                                                                                                                              |
+| `textFilter`, `valuesFilter`               | Filter functions for a column's `filterFn`: the text it contains, or one of a checklist of values. Either one gives the column's header a filter button.                                                                                                                                        |
+| `SheetCellProvider`, `useSheetCellScope()` | The row, column and editing context a cell reads.                                                                                                                                                                                                                                               |
+| Types                                      | `SheetInstance`, `UseSheetOptions`, `SheetFeatures`, `SheetColumnDef`, `CellStatus`, `CellStatusState`, `RowChanges`, `RowChangesState`, `RowSubmitResult`, `RowFlushPolicy`, `RowDrawerState`, `UseRowDrawerOptions`, `CellCommitResult`, `SheetCellValidator`, `StandardSchemaV1`.            |
 
 ### `@codemancers/sheets/ui`
 
