@@ -21,6 +21,7 @@ A spreadsheet-style data grid for React. It's built on [TanStack Table](https://
 - [Editing and saving](#editing-and-saving)
 - [Layout and states](#layout-and-states)
 - [Reordering columns](#reordering-columns)
+- [Hiding and pinning columns](#hiding-and-pinning-columns)
 - [Adding rows](#adding-rows)
 - [Opening rows in a drawer](#opening-rows-in-a-drawer)
 - [Customising](#customising)
@@ -213,7 +214,7 @@ function useServerSheet(data: Task[], facets: Facets | undefined) {
 
 ### Feature set
 
-TanStack Table v9 only includes the features a table registers. A sheet registers sorting, column and global filtering, faceting, column sizing, resizing, visibility and ordering, and row pinning, and that set is fixed: TanStack types a table by its feature set, so the sheet's components can't take a table with another. Other TanStack features, such as row selection or pagination, aren't available yet.
+TanStack Table v9 only includes the features a table registers. A sheet registers sorting, column and global filtering, faceting, column sizing, resizing, visibility, ordering and pinning, and row pinning, and that set is fixed: TanStack types a table by its feature set, so the sheet's components can't take a table with another. Other TanStack features, such as row selection or pagination, aren't available yet.
 
 A column can name the sort and filter functions TanStack picks by itself: `'alphanumeric'`, `'text'`, `'datetime'` and `'basic'` to sort, and `'includesString'`, `'inNumberRange'`, `'inDateRange'`, `'equals'`, `'weakEquals'` and `'arrIncludes'` to filter. Pass any other function straight to the column:
 
@@ -425,10 +426,37 @@ useEffect(() => {
 
 - **Columns that stay put:** give a column `meta: { enableColumnOrdering: false }`, such as an actions column, or one that should stay first. It gets no grip, and other columns move around it. Nothing is fixed on its own, so mark your actions columns.
 - **Groups:** a column stays in its group. A column outside a group moves past a whole group, and can be dropped on a group's header.
-- **Hidden columns** keep their places.
+- **Hidden and pinned columns** keep their places. A pinned column has no grip: pinning orders it first, whatever the column order.
 - **The order** is TanStack's `columnOrder` state. Start from a saved order with `initialState: { columnOrder }`, or own it as TanStack's [column ordering guide](https://tanstack.com/table/latest/docs/framework/react/guide/column-ordering) shows: with an external atom in `atoms`, or with `state` and `onColumnOrderChange`. A saved order may be older than your columns: TanStack skips ids it doesn't know, and puts columns that aren't in the order last.
 
 `meta` is TanStack's column `meta`, so it holds your own keys too. If you type `meta` with TanStack's `ColumnMeta`, add `enableColumnOrdering?: boolean` to it.
+
+## Hiding and pinning columns
+
+`enableColumnHiding` and `enableColumnPinning` give each header a menu, behind a "…" button shown on hover or focus, and always on touch screens. Right-clicking the header opens it too, as in a spreadsheet:
+
+- **Hide column** hides it. Focus moves to the next column's menu button.
+- **Pin column** moves the column to the start, after the row numbers, and keeps it in view as the sheet scrolls sideways. The row numbers stay in view too, while a column is pinned. **Unpin column** puts it back in its place.
+
+With `enableColumnHiding`, the sheet's top-left corner, above the row numbers, gets a columns button. It opens a checklist of every column, which brings a hidden column back:
+
+```tsx
+<Sheet instance={sheet} enableColumnHiding enableColumnPinning />
+```
+
+To put the checklist in your own toolbar instead, or as well, render `SheetColumnsMenu`. It's a "Columns" button with the same list, and works without `enableColumnHiding`:
+
+```tsx
+<SheetColumnsMenu instance={sheet} />
+<Sheet instance={sheet} />
+```
+
+- **Columns that can't be hidden or pinned:** TanStack's `enableHiding: false` and `enablePinning: false` on a column. A column that can't be hidden stays checked in the list.
+- **Groups:** the menu pins only columns outside a group, because pinning one column of a group splits the group's header.
+- **The pinned edge:** the last pinned column's border is darker, to mark where the pinned columns end.
+- **Start only:** the sheet keeps columns pinned to the start in view. Columns pinned to the end with TanStack's API come last, and scroll with the rest.
+- **The state** is TanStack's `columnVisibility` and `columnPinning`. Start from saved state with `initialState: { columnVisibility, columnPinning: { start: ['title'], end: [] } }`, or own it as TanStack's [column visibility](https://tanstack.com/table/latest/docs/framework/react/guide/column-visibility) and [column pinning](https://tanstack.com/table/latest/docs/framework/react/guide/column-pinning) guides show: with an external atom in `atoms`, or with `state` and the `on…Change` handler.
+- **Without the menus:** `column.toggleVisibility()` and `column.pin('start')` work with neither prop set, from your own controls.
 
 ## Adding rows
 
@@ -607,8 +635,12 @@ To follow your design system's CSS variables, such as shadcn's, use `@theme inli
 | `saveFailed`                     | `Could not save. Check your connection.`         | A cell's error when its `onCommit` throws    |
 | `empty`                          | `No data.`                                       | The empty state, when `emptyState` isn't set |
 | `addRow`                         | `Add row`                                        | The add-row button                           |
+| `columnMenu(column)`             | `{column} options`                               | Header menu buttons, and their menus         |
+| `pinColumn`, `unpinColumn`       | `Pin column`, `Unpin column`                     | The header menu's pinning items              |
+| `hideColumn`                     | `Hide column`                                    | The header menu's hiding item                |
+| `columns`                        | `Columns`                                        | The columns button and its list              |
 
-Cells and hooks take their own text props: `openLabel` and `detailLabel` on `SheetPrimaryCell`, `placeholder` on editable cells, and `transportErrorMessage` on `useRowChanges`.
+`SheetColumnsMenu` sits outside the sheet, so it takes its own `labels={{ columns }}`. Cells and hooks take their own text props: `openLabel` and `detailLabel` on `SheetPrimaryCell`, `placeholder` on editable cells, and `transportErrorMessage` on `useRowChanges`.
 
 ### Right-to-left
 
@@ -660,12 +692,15 @@ Resizing doesn't re-render the component that calls `useSheet`, so widths read w
 
 - **Table semantics:** the sheet is a table to assistive tech. Headers carry `aria-sort`, and the row-number column is named. Loading rows are marked busy, and the placeholder rows are hidden.
 - **Keyboard:**
-  - Tab reaches the sort and filter buttons, move grips, resize handles, cells and row actions. Row actions appear on focus as well as hover.
+  - Tab reaches the sort and filter buttons, move grips, column menus, resize handles, cells and row actions. Row actions appear on focus as well as hover.
   - A filter button opens its filter with focus inside it. Escape, or Enter in a text filter, closes it and returns focus to the button.
   - Enter or Space opens an editable cell with its value. In the built-in cells, F2 does too, and typing a character opens it with that character instead, replacing the value, as in a spreadsheet.
   - Enter saves, Escape cancels, and both return focus to the cell. Tab saves and moves on to the next cell, so you can type, press Tab and type again.
   - On a focused resize handle, the arrow keys resize the column (Shift for bigger steps), and a double-click resets it.
   - Enter or Space on a move grip opens its menu, and Move left or Move right moves the column one place. Focus stays on the grip.
+  - Enter or Space on a header's "…" button opens its menu, and so does the context menu key (or Shift+F10) on anything in the header. Pinning keeps focus on the button; hiding moves it to the next column's.
+  - The columns button in the top-left corner is named "Columns", and its list is a set of checkboxes.
+  - A cell reached with Tab scrolls clear of the pinned columns.
 - **Screen readers:** editors are named after their column. Saving statuses are announced, refused values are announced as alerts, and a moved column's new position is announced.
 - **Testing:** the playground is scanned with axe in CI, and any violation fails the build.
 
@@ -680,7 +715,7 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 ## Limitations
 
 - **No virtualisation yet.** Every row is rendered. Hundreds to a few thousand rows are fine; beyond that, render your own body with `@tanstack/react-virtual` through the headless API.
-- **No column pinning,** and no arrow-key navigation between cells.
+- **No arrow-key navigation between cells.**
 - **Columns move one at a time:** a whole group can't be dragged yet.
 - **Text editors only.** The built-in editors are for text; other types need your own cells (see [Your own editable cells](#your-own-editable-cells)).
 - **Two filters:** text, and a checklist of values. A range, such as dates, needs your own control, through TanStack's filter APIs.
@@ -705,12 +740,13 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 
 ### `@codemancers/sheets/ui`
 
-| Export                                                                                                                     | What it is                                                                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sheet`                                                                                                                    | The grid. Props: [Layout and states](#layout-and-states), [`enableColumnOrdering`](#reordering-columns) and `labels`.                        |
-| `SheetTextCell`, `SheetLinkCell`, `SheetPrimaryCell`, `SheetEditableTextCell`, `SheetActionsCell`                          | The built-in cells.                                                                                                                          |
-| `SheetLabels`, `defaultSheetLabels`                                                                                        | The label type and the English defaults.                                                                                                     |
-| `SheetHeader`, `SheetRow`, `SheetCell`, `SheetRowNumber`, `SheetEmpty`, `SheetLoading`, `SheetAddRow`, `SheetSpacerColumn` | The pieces `Sheet` is built from, for composing your own. They must render inside a `Sheet`. `SheetHeader` takes `enableColumnOrdering` too. |
+| Export                                                                                                                     | What it is                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sheet`                                                                                                                    | The grid. Props: [Layout and states](#layout-and-states), [`enableColumnOrdering`](#reordering-columns), [`enableColumnHiding` and `enableColumnPinning`](#hiding-and-pinning-columns) and `labels`. |
+| `SheetColumnsMenu`                                                                                                         | A "Columns" button with a checklist to show and hide columns. Props: `instance`, `className`, `labels`. See [Hiding and pinning columns](#hiding-and-pinning-columns).                               |
+| `SheetTextCell`, `SheetLinkCell`, `SheetPrimaryCell`, `SheetEditableTextCell`, `SheetActionsCell`                          | The built-in cells.                                                                                                                                                                                  |
+| `SheetLabels`, `defaultSheetLabels`                                                                                        | The label type and the English defaults.                                                                                                                                                             |
+| `SheetHeader`, `SheetRow`, `SheetCell`, `SheetRowNumber`, `SheetEmpty`, `SheetLoading`, `SheetAddRow`, `SheetSpacerColumn` | The pieces `Sheet` is built from, for composing your own. They must render inside a `Sheet`. `SheetHeader` takes `enableColumnOrdering`, `enableColumnHiding` and `enableColumnPinning` too.         |
 
 ### `@codemancers/sheets/styles.css`
 
