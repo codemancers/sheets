@@ -4,6 +4,7 @@ import {
   columnFacetingFeature,
   columnFilteringFeature,
   columnOrderingFeature,
+  columnPinningFeature,
   columnResizingFeature,
   columnSizingFeature,
   columnVisibilityFeature,
@@ -52,6 +53,7 @@ const sheetFeatures = tableFeatures({
   columnFacetingFeature,
   globalFilteringFeature,
   columnOrderingFeature,
+  columnPinningFeature,
   columnVisibilityFeature,
   columnSizingFeature,
   columnResizingFeature,
@@ -173,6 +175,7 @@ export function useSheet<TData extends RowData>({
     (state) => ({
       columnFilters: state.columnFilters,
       columnOrder: state.columnOrder,
+      columnPinning: state.columnPinning,
       columnVisibility: state.columnVisibility,
       globalFilter: state.globalFilter,
       rowPinning: state.rowPinning,

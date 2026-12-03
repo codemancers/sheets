@@ -123,3 +123,17 @@ export const GripVertical = lucide(
     <circle cx="15" cy="19" r="1" />
   </>,
 );
+export const Ellipsis = lucide(
+  <>
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+    <circle cx="5" cy="12" r="1" />
+  </>,
+);
+export const Columns3 = lucide(
+  <>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M9 3v18" />
+    <path d="M15 3v18" />
+  </>,
+);

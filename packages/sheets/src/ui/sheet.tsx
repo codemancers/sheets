@@ -9,8 +9,9 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import type { RowData, Table } from '@tanstack/react-table';
-import type { SheetFeatures, SheetInstance } from '../hooks/use-sheet.js';
+import type { RowData } from '@tanstack/react-table';
+import type { SheetInstance } from '../hooks/use-sheet.js';
+import { sheetColumnVars } from './grid.js';
 import { SheetAddRow } from './sheet-add-row.js';
 import { SheetEmpty } from './sheet-empty.js';
 import { SheetLoading } from './sheet-loading.js';
@@ -23,7 +24,6 @@ import {
   type SheetLabels,
 } from './labels.js';
 
-const ROW_NUMBER_WIDTH = 40;
 const DEFAULT_ROW_HEIGHT = 32;
 
 /** The same labels: the same keys, with the same value or function under each. */
@@ -35,21 +35,6 @@ function sameLabels(a?: Partial<SheetLabels>, b?: Partial<SheetLabels>) {
     keys.length === Object.keys(b).length &&
     keys.every((key) => Object.is(a[key], b[key]))
   );
-}
-
-/**
- * The row-number column, each visible leaf column's width, then a spacer that
- * fills the rest. Leaf columns, so grouped headers span their columns rather
- * than add tracks.
- */
-function columnTracks<TData extends RowData>(
-  table: Table<SheetFeatures, TData>,
-) {
-  const widths = table
-    .getVisibleLeafColumns()
-    .map((column) => `${column.getSize()}px`)
-    .join(' ');
-  return `${ROW_NUMBER_WIDTH}px ${widths} 1fr`;
 }
 
 export type SheetProps<TData extends RowData> = {
@@ -83,6 +68,18 @@ export type SheetProps<TData extends RowData> = {
    * in a group stays in its group. The order is TanStack's `columnOrder`.
    */
   enableColumnOrdering?: boolean;
+  /**
+   * Adds "Pin column" and "Unpin column" to each header's menu. A pinned
+   * column moves to the start and stays in view while the sheet scrolls
+   * sideways. Columns in a group can't be pinned from the menu. The state is
+   * TanStack's `columnPinning`.
+   */
+  enableColumnPinning?: boolean;
+  /**
+   * Adds "Hide column" to each header's menu. Show hidden columns again with
+   * `SheetColumnsMenu`. The state is TanStack's `columnVisibility`.
+   */
+  enableColumnHiding?: boolean;
 };
 
 export function Sheet<TData extends RowData>({
@@ -98,6 +95,8 @@ export function Sheet<TData extends RowData>({
   openRowId,
   labels,
   enableColumnOrdering,
+  enableColumnPinning,
+  enableColumnHiding,
 }: SheetProps<TData>) {
   const { table, cellStatus, rowChanges } = instance;
   // Apps usually pass labels inline, a new object on every render. Keep the
@@ -136,22 +135,22 @@ export function Sheet<TData extends RowData>({
 
   // TanStack's advice for resizing: a drag changes no state the sheet renders
   // from (see useSheet), so the new widths go straight to the root's
-  // --sheet-columns, which every row lays out on. The style below sets the
-  // same value when the sheet renders, for server-rendered HTML and for
-  // columns being hidden, shown or moved.
+  // --sheet-columns, which every row lays out on, and to the pinned columns'
+  // offsets. The style below sets the same values when the sheet renders, for
+  // server-rendered HTML and for columns being hidden, shown, moved or pinned.
   const rootRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const writeColumnTracks = () =>
-      rootRef.current?.style.setProperty(
-        '--sheet-columns',
-        columnTracks(table),
-      );
-    writeColumnTracks();
-    const { unsubscribe } =
-      table.atoms.columnSizing.subscribe(writeColumnTracks);
+    const writeColumnVars = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      for (const [name, value] of Object.entries(sheetColumnVars(table)))
+        root.style.setProperty(name, value);
+    };
+    writeColumnVars();
+    const { unsubscribe } = table.atoms.columnSizing.subscribe(writeColumnVars);
     return () => unsubscribe();
   }, [table]);
-  const columns = { '--sheet-columns': columnTracks(table) } as CSSProperties;
+  const columns = sheetColumnVars(table) as CSSProperties;
 
   // Rows pinned with TanStack's row pinning, such as a new row being filled
   // in, stay at the top or bottom whatever the sort.
@@ -169,18 +168,25 @@ export function Sheet<TData extends RowData>({
           role="table"
           style={columns}
           className={cx(
-            'flex h-full w-full flex-col overflow-auto bg-sheet-bg text-sm text-sheet-fg dark:bg-sheet-bg-dark dark:text-sheet-fg-dark',
+            // Focus scrolls a cell clear of the pinned columns, except in a
+            // pinned cell, which is always inside them and would scroll the
+            // sheet back to the start.
+            'flex h-full w-full scroll-ps-(--sheet-pinned-width) flex-col overflow-auto bg-sheet-bg has-[[data-pinned]:focus-within]:scroll-ps-0 text-sm text-sheet-fg dark:bg-sheet-bg-dark dark:text-sheet-fg-dark',
             className,
           )}
         >
           <SheetHeader
             table={table}
             enableColumnOrdering={enableColumnOrdering}
+            enableColumnPinning={enableColumnPinning}
+            enableColumnHiding={enableColumnHiding}
           />
           <div
             role="rowgroup"
             aria-busy={isLoading || undefined}
-            className="flex flex-col"
+            // As wide as the columns, not the sheet, so pinned cells stay in
+            // place however far it scrolls.
+            className="flex w-max min-w-full flex-col"
           >
             {isLoading ? (
               (loadingState ?? (

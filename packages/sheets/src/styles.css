@@ -58,3 +58,14 @@
   --color-sheet-highlight: oklch(97.3% 0.071 103.193);
   --color-sheet-highlight-dark: oklch(79.5% 0.184 86.047 / 20%);
 }
+
+/*
+ * A row's tint (hover, open, highlight). Pinned cells paint it over their own
+ * opaque background, so the columns scrolling under them don't show through.
+ * Registered as a colour so it fades.
+ */
+@property --sheet-row-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}

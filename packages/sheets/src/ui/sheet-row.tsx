@@ -8,7 +8,7 @@ import { SheetCell } from './sheet-cell.js';
 import { SheetTextCell } from './cells/text-cell.js';
 import { SheetRowNumber } from './sheet-row-number.js';
 import { SheetSpacerColumn } from './sheet-spacer-column.js';
-import { sheetGrid } from './grid.js';
+import { pinnedCell, sheetGrid } from './grid.js';
 import {
   cellStatusKey,
   type CellStatusState,
@@ -79,20 +79,26 @@ export function SheetRow<TData extends RowData>({
       aria-current={open || undefined}
       // For tests in apps, which can't see a highlight by its colour.
       data-highlighted={highlight || undefined}
+      // The tint is a variable, so pinned cells can paint it over their own
+      // background (see pinnedCell).
       className={cx(
-        'grid scroll-mb-16 transition-colors duration-1000',
+        'grid scroll-mb-16 bg-(--sheet-row-tint) transition-[--sheet-row-tint] duration-1000',
         highlight
-          ? 'bg-sheet-highlight dark:bg-sheet-highlight-dark'
+          ? '[--sheet-row-tint:var(--color-sheet-highlight)] dark:[--sheet-row-tint:var(--color-sheet-highlight-dark)]'
           : open
-            ? 'bg-sheet-fg/5 dark:bg-sheet-fg-dark/5'
-            : 'hover:bg-sheet-fg/2.5 dark:hover:bg-sheet-fg-dark/2.5',
+            ? '[--sheet-row-tint:color-mix(in_oklab,var(--color-sheet-fg)_5%,transparent)] dark:[--sheet-row-tint:color-mix(in_oklab,var(--color-sheet-fg-dark)_5%,transparent)]'
+            : 'hover:[--sheet-row-tint:color-mix(in_oklab,var(--color-sheet-fg)_2.5%,transparent)] dark:hover:[--sheet-row-tint:color-mix(in_oklab,var(--color-sheet-fg-dark)_2.5%,transparent)]',
       )}
       style={{ ...sheetGrid, minHeight: `${rowHeight}px` }}
     >
-      <SheetRowNumber label={rowIndex + 1} />
+      <SheetRowNumber
+        label={rowIndex + 1}
+        pinned={row.table.getIsSomeColumnsPinned('start')}
+      />
       {cells.map((cell, idx) => (
         <SheetCell
           key={cell.id}
+          {...pinnedCell(cell.column)}
           isFirstCol={idx === 0}
           rowId={row.id}
           columnId={cell.column.id}

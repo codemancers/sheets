@@ -3,7 +3,7 @@
 import { cx } from './cx.js';
 import { useSheetLabels } from './labels.js';
 import { Check, LoaderCircle, TriangleAlert } from './icons.js';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { CellStatus, CellStatusState } from '../hooks/use-cell-status.js';
 import type { RowChangesState } from '../hooks/use-row-changes.js';
 import { SheetCellProvider } from '../hooks/cell-context.js';
@@ -11,6 +11,9 @@ import { SheetCellProvider } from '../hooks/cell-context.js';
 export type SheetCellProps = {
   children?: ReactNode;
   className?: string;
+  style?: CSSProperties;
+  /** In a pinned column: marked, so focus inside it doesn't scroll the sheet. */
+  pinned?: boolean;
   isFirstCol?: boolean;
   /** Identifies this cell to whatever is rendered inside it. */
   rowId?: string;
@@ -34,6 +37,8 @@ export type SheetCellProps = {
 export function SheetCell({
   children,
   className,
+  style,
+  pinned,
   isFirstCol,
   status,
   rowId,
@@ -45,6 +50,8 @@ export function SheetCell({
   return (
     <div
       role="cell"
+      style={style}
+      data-pinned={pinned || undefined}
       className={cx(
         'flex items-center border-e border-b border-e-sheet-fg/5 border-b-sheet-fg/5 dark:border-e-sheet-fg-dark/5 dark:border-b-sheet-fg-dark/5',
         isFirstCol &&

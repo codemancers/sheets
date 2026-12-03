@@ -206,7 +206,7 @@ function App() {
           <Demo
             id="sorting"
             title="Sorting and row actions"
-            description="Server-side sorting (manualSorting): the sheet reports the sort and the app applies it. Click a title, or hover a row for its open icon, to open it in a drawer (useRowDrawer); Escape closes it. Drag a header's grip, or click it, to move a column (enableColumnOrdering); Title stays first."
+            description="Server-side sorting (manualSorting): the sheet reports the sort and the app applies it. Click a title, or hover a row for its open icon, to open it in a drawer (useRowDrawer); Escape closes it. Drag a header's grip, or click it, to move a column (enableColumnOrdering); Title stays first. A header's options menu pins or hides its column (enableColumnPinning, enableColumnHiding), or right-click the header. The icon in the top-left corner shows hidden columns again. Title starts pinned, so it stays in view as you scroll sideways."
           >
             <SortingDemo />
           </Demo>

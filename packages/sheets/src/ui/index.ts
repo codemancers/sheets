@@ -1,5 +1,9 @@
 export * from './sheet.js';
 export * from './sheet-header.js';
+export {
+  SheetColumnsMenu,
+  type SheetColumnsMenuProps,
+} from './sheet-columns-menu.js';
 // `./sheet-column` stays internal: `SheetHeader` renders it for each header.
 export * from './sheet-row.js';
 export * from './sheet-cell.js';

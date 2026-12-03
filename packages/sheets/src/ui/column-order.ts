@@ -18,15 +18,18 @@ export function columnLabel<TData extends RowData>(column: SheetColumn<TData>) {
 /**
  * `meta: { enableColumnOrdering: false }` keeps a column where it is. Read
  * without typing `meta`: a typed `meta` would stop the apps' own `meta`
- * values typed with an interface from compiling.
+ * values typed with an interface from compiling. A pinned column stays put
+ * too: pinning orders columns ahead of `columnOrder`, so moving one would
+ * change nothing on screen.
  */
 function isFixed<TData extends RowData>(column: SheetColumn<TData>) {
   const meta: unknown = column.columnDef.meta;
   return (
-    typeof meta === 'object' &&
-    meta !== null &&
-    'enableColumnOrdering' in meta &&
-    meta.enableColumnOrdering === false
+    column.getIsPinned() !== false ||
+    (typeof meta === 'object' &&
+      meta !== null &&
+      'enableColumnOrdering' in meta &&
+      meta.enableColumnOrdering === false)
   );
 }
 
