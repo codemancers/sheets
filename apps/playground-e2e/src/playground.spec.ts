@@ -522,6 +522,182 @@ test.describe('reordering columns', () => {
   });
 });
 
+test.describe('hiding and pinning columns', () => {
+  const region = 'Sorting and row actions';
+  // Without the corner, which also holds the open columns menu.
+  const headers = async (page: Page) =>
+    (
+      await demo(page, region).getByRole('columnheader').allTextContents()
+    ).slice(1);
+  const menuItem = async (page: Page, column: string, item: string) => {
+    await demo(page, region)
+      .getByRole('button', { name: `${column} options` })
+      .click();
+    await demo(page, region).getByRole('button', { name: item }).click();
+  };
+  /** Pins Due alone, narrow enough to leave room to scroll past it. */
+  const pinDue = async (page: Page) => {
+    await menuItem(page, 'Title', 'Unpin column');
+    await menuItem(page, 'Due', 'Pin column');
+    expect(await headers(page)).toEqual(['Due', 'Title', 'Status', 'Owner']);
+  };
+  /** The distance from the sheet's start edge to an element's. */
+  const offset = async (page: Page, target: Locator, rtl = false) => {
+    const [sheet, box] = await Promise.all([
+      demo(page, region).getByRole('table').boundingBox(),
+      target.boundingBox(),
+    ]);
+    if (!sheet || !box) throw new Error('Not on screen');
+    return Math.round(
+      rtl ? sheet.x + sheet.width - (box.x + box.width) : box.x - sheet.x,
+    );
+  };
+
+  test('hides a column from its header and shows it from the corner', async ({
+    page,
+  }) => {
+    await menuItem(page, 'Status', 'Hide column');
+    expect(await headers(page)).toEqual(['Title', 'Owner', 'Due']);
+    // Focus goes to the next column's menu, not lost with the header.
+    await expect(
+      demo(page, region).getByRole('button', { name: 'Owner options' }),
+    ).toBeFocused();
+
+    await demo(page, region).getByRole('button', { name: 'Columns' }).click();
+    await page.getByRole('checkbox', { name: 'Status' }).check();
+    expect(await headers(page)).toEqual(['Title', 'Status', 'Owner', 'Due']);
+  });
+
+  test('opens the column menu on right-click and from the keyboard', async ({
+    page,
+  }) => {
+    await demo(page, region)
+      .getByRole('columnheader', { name: /^Status/ })
+      .click({ button: 'right' });
+    // Still open once the mouse button is released, with focus on the first
+    // item.
+    const pin = demo(page, region).getByRole('button', { name: 'Pin column' });
+    await expect(pin).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(pin).toBeHidden();
+    await expect(
+      demo(page, region).getByRole('button', { name: 'Status options' }),
+    ).toBeFocused();
+
+    // The context menu key, on a header's own control, sends the event with
+    // no mouse button down. Playwright can't press that key itself.
+    await demo(page, region)
+      .getByRole('button', { name: 'Move Owner' })
+      .dispatchEvent('contextmenu');
+    await expect(pin).toBeFocused();
+  });
+
+  test('marks the end of the pinned columns with one line', async ({
+    page,
+  }) => {
+    // The last pinned column's own border, darker, with no second line.
+    const edge = await demo(page, region)
+      .getByRole('columnheader', { name: /^Title/ })
+      .evaluate((header) => {
+        const view = header.ownerDocument.defaultView;
+        return {
+          width: view?.getComputedStyle(header).borderInlineEndWidth,
+          extra: view?.getComputedStyle(header, '::after').content,
+        };
+      });
+    expect(edge).toEqual({ width: '1px', extra: 'none' });
+  });
+
+  for (const rtl of [false, true]) {
+    test(`keeps a pinned column in view as it scrolls${rtl ? ', right to left' : ''}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 420, height: 800 });
+      if (rtl)
+        await page.getByRole('button', { name: 'Right to left' }).click();
+      await pinDue(page);
+      const header = demo(page, region).getByRole('columnheader', {
+        name: /^Due/,
+      });
+      const cell = dataRow(page, region, 0).getByRole('cell').first();
+      expect(await offset(page, header, rtl)).toBe(40);
+
+      // Further than the sheet is wide, past where rows as wide as the
+      // sheet would carry the pinned cells away.
+      const scrolled = await demo(page, region)
+        .getByRole('table')
+        .evaluate(
+          (sheet, dir) => {
+            sheet.scrollBy(dir * sheet.scrollWidth, 0);
+            return Math.abs(sheet.scrollLeft) > sheet.clientWidth;
+          },
+          rtl ? -1 : 1,
+        );
+      expect(scrolled).toBe(true);
+      expect(await offset(page, header, rtl)).toBe(40);
+      expect(await offset(page, cell, rtl)).toBe(40);
+    });
+  }
+
+  test('moves the next pinned column when one is resized', async ({ page }) => {
+    await pinDue(page);
+    await menuItem(page, 'Owner', 'Pin column');
+    const owner = demo(page, region).getByRole('columnheader', {
+      name: /^Owner/,
+    });
+    expect(await offset(page, owner)).toBe(40 + 120);
+
+    await demo(page, region)
+      .getByRole('separator', { name: 'Resize Due' })
+      .focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => offset(page, owner)).toBe(40 + 130);
+  });
+
+  test('keeps focus on the menu button after pinning and unpinning', async ({
+    page,
+  }) => {
+    const button = (column: string) =>
+      demo(page, region).getByRole('button', { name: `${column} options` });
+    await menuItem(page, 'Owner', 'Pin column');
+    await expect(button('Owner')).toBeFocused();
+    // Unpinning moves the header's element back into place.
+    await menuItem(page, 'Owner', 'Unpin column');
+    expect(await headers(page)).toEqual(['Title', 'Status', 'Owner', 'Due']);
+    await expect(button('Owner')).toBeFocused();
+  });
+
+  test('scrolls focus clear of the pinned columns, but not for pinned cells', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 560, height: 800 });
+    const sheet = demo(page, region).getByRole('table');
+    const scrollToEnd = () =>
+      sheet.evaluate((element) => {
+        element.scrollLeft = element.scrollWidth;
+        return element.scrollLeft;
+      });
+    const end = await scrollToEnd();
+    expect(end).toBeGreaterThan(0);
+
+    // A pinned title, focused and clicked, leaves the sheet where it is.
+    const title = dataRow(page, region, 0).getByRole('link').first();
+    await title.focus();
+    expect(await sheet.evaluate((element) => element.scrollLeft)).toBe(end);
+    // So does the columns button in the pinned corner.
+    await demo(page, region).getByRole('button', { name: 'Columns' }).focus();
+    expect(await sheet.evaluate((element) => element.scrollLeft)).toBe(end);
+
+    // A control under the pinned columns scrolls out from under them.
+    const move = demo(page, region).getByRole('button', {
+      name: 'Move Status',
+    });
+    expect(await offset(page, move)).toBeLessThan(40 + 300);
+    await move.focus();
+    expect(await offset(page, move)).toBeGreaterThanOrEqual(40 + 300);
+  });
+});
+
 test.describe('adding rows', () => {
   test('puts the add button right below the rows', async ({ page }) => {
     const region = demo(page, 'Adding rows');
