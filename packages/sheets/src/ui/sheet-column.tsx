@@ -7,7 +7,7 @@ import {
   FunnelIcon,
 } from './icons.js';
 import { cx } from './cx.js';
-import { useContext, useState, type DragEvent } from 'react';
+import { useContext, useRef, useState, type DragEvent } from 'react';
 import {
   flexRender,
   Subscribe,
@@ -23,6 +23,8 @@ import {
 } from './column-order.js';
 import { useSheetLabels } from './labels.js';
 import { columnFilterKind, SheetColumnFilter } from './sheet-column-filter.js';
+import { SheetColumnMenu } from './sheet-column-menu.js';
+import { pinnedCell } from './grid.js';
 import {
   DraggedColumnContext,
   SheetColumnMove,
@@ -49,6 +51,10 @@ export type SheetColumnProps<TData extends RowData> = {
   className?: string;
   /** Gives the column a move handle, and takes other columns dropped on it. */
   enableColumnOrdering?: boolean;
+  /** Offers to pin the column from its menu, outside a group. */
+  enableColumnPinning?: boolean;
+  /** Offers to hide the column from its menu. */
+  enableColumnHiding?: boolean;
 };
 
 export function SheetColumn<TData extends RowData>({
@@ -56,23 +62,36 @@ export function SheetColumn<TData extends RowData>({
   isFirstCol,
   className,
   enableColumnOrdering = false,
+  enableColumnPinning = false,
+  enableColumnHiding = false,
 }: SheetColumnProps<TData>) {
   const labels = useSheetLabels();
   const dragged = useContext(DraggedColumnContext);
   const move = useMoveColumn();
   const [drop, setDrop] = useState<MoveSide | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const column = header.column;
   // Group headers span their leaf columns; empty slots above a leaf column
   // that has no group (placeholders) render as blank header space.
   const span =
     header.colSpan > 1 ? { gridColumn: `span ${header.colSpan}` } : undefined;
+  const pinned = pinnedCell(column);
+  const style = span ?? pinned.style;
   const borders = cx(
     'border-e border-b border-e-sheet-fg/5 border-b-sheet-fg/10 dark:border-e-sheet-fg-dark/5 dark:border-b-sheet-fg-dark/10',
     isFirstCol && 'border-s border-s-sheet-fg/5 dark:border-s-sheet-fg-dark/5',
+    pinned.className,
   );
 
   if (header.isPlaceholder) {
-    return <div aria-hidden="true" style={span} className={borders} />;
+    return (
+      <div
+        aria-hidden="true"
+        style={style}
+        data-pinned={pinned.pinned || undefined}
+        className={borders}
+      />
+    );
   }
 
   const label = columnLabel(column);
@@ -87,6 +106,11 @@ export function SheetColumn<TData extends RowData>({
   const targets =
     enableColumnOrdering && isLeaf ? moveTargets(table, column) : {};
   const canMove = Boolean(targets.before || targets.after);
+  // The menu pins only columns outside a group: pinning one column of a
+  // group would split the group's header.
+  const canPin =
+    enableColumnPinning && isLeaf && !column.parent && column.getCanPin();
+  const canHide = enableColumnHiding && isLeaf && column.getCanHide();
   // The column being dragged, when it can land next to this one.
   const draggedHere = () => {
     const id = enableColumnOrdering ? dragged.current : null;
@@ -104,7 +128,8 @@ export function SheetColumn<TData extends RowData>({
   return (
     <div
       role="columnheader"
-      style={span}
+      style={style}
+      data-pinned={pinned.pinned || undefined}
       aria-sort={
         sort === 'asc'
           ? 'ascending'
@@ -114,6 +139,46 @@ export function SheetColumn<TData extends RowData>({
               ? 'none'
               : undefined
       }
+      onContextMenu={(event) => {
+        // Right-click, or the context menu key, opens the column's menu, as
+        // in a spreadsheet. Through its button, focused first, so focus goes
+        // back to the button when the menu closes. Headers without a menu
+        // keep the browser's own, and so do the header's own popovers, such
+        // as a text filter, which are inside it.
+        const button = menuButton.current;
+        if (
+          !button ||
+          (event.target instanceof Element && event.target.closest('[popover]'))
+        )
+          return;
+        event.preventDefault();
+        const open = () => {
+          button.focus({ preventScroll: true });
+          button.click();
+        };
+        // On macOS and Linux this fires while the mouse button is still down,
+        // and releasing it outside the menu would close it again, so it opens
+        // on release. Windows and the keyboard fire it with nothing pressed.
+        // A cancelled pointer, such as a touch turned into a scroll, opens
+        // nothing.
+        if (event.buttons) {
+          const released = new AbortController();
+          const listen = { once: true, signal: released.signal };
+          window.addEventListener(
+            'pointerup',
+            () => {
+              released.abort();
+              open();
+            },
+            listen,
+          );
+          window.addEventListener(
+            'pointercancel',
+            () => released.abort(),
+            listen,
+          );
+        } else open();
+      }}
       onDragOver={(event) => {
         if (!draggedHere()) return;
         event.preventDefault();
@@ -161,7 +226,7 @@ export function SheetColumn<TData extends RowData>({
           )}
         />
       )}
-      {(canSort || filterKind || canMove) && (
+      {(canSort || filterKind || canMove || canPin || canHide) && (
         <div className="flex shrink-0 items-center gap-1">
           {canSort && (
             <button
@@ -181,6 +246,14 @@ export function SheetColumn<TData extends RowData>({
             />
           )}
           {canMove && <SheetColumnMove header={header} targets={targets} />}
+          {(canPin || canHide) && (
+            <SheetColumnMenu
+              column={column}
+              canPin={canPin}
+              canHide={canHide}
+              buttonRef={menuButton}
+            />
+          )}
         </div>
       )}
       {isLeaf && column.getCanResize() && (

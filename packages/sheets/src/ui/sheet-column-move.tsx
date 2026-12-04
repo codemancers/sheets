@@ -12,6 +12,7 @@ import type { Column, Header, RowData, Table } from '@tanstack/react-table';
 import type { SheetFeatures } from '../hooks/use-sheet.js';
 import { columnLabel, moveColumn, type MoveSide } from './column-order.js';
 import { cx } from './cx.js';
+import { shownLeafColumns } from './grid.js';
 import { GripVertical } from './icons.js';
 import { useSheetLabels } from './labels.js';
 
@@ -43,7 +44,7 @@ export function useMoveColumn() {
   ) => {
     if (!moveColumn(table, column, target, side)) return;
     announce(() => {
-      const visible = table.getVisibleLeafColumns();
+      const visible = shownLeafColumns(table);
       return labels.moved(
         columnLabel(column),
         visible.findIndex((leaf) => leaf.id === column.id) + 1,

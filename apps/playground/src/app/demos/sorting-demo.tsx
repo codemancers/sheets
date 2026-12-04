@@ -11,7 +11,8 @@ const TASKS = makeTasks(10);
 
 /**
  * Server-side sorting: the sheet reports the sort, the app applies it. Rows
- * open in a drawer through useRowDrawer.
+ * open in a drawer through useRowDrawer. Columns can be pinned and hidden from
+ * their headers, and shown again from the Columns menu; Title starts pinned.
  */
 export function SortingDemo() {
   const rtl = useContext(RtlContext);
@@ -29,6 +30,7 @@ export function SortingDemo() {
     manualSorting: true,
     state: { sorting },
     onSortingChange: setSorting,
+    initialState: { columnPinning: { start: ['title'], end: [] } },
   });
 
   return (
@@ -37,6 +39,8 @@ export function SortingDemo() {
         instance={sheet}
         openRowId={drawer.openRowId}
         enableColumnOrdering
+        enableColumnPinning
+        enableColumnHiding
       />
       <TaskDrawer
         task={TASKS.find((task) => task.id === drawer.openRowId)}

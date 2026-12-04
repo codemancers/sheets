@@ -83,6 +83,15 @@ describe('column order', () => {
     expect(order()).toEqual(['c', 'b', 'a']);
   });
 
+  it('keeps a pinned column where it is: pinning orders it first anyway', () => {
+    const { move, targets } = sheet(flat, {
+      initialState: { columnPinning: { start: ['c'], end: [] } },
+    });
+    expect(targets('c')).toEqual({ before: undefined, after: undefined });
+    expect(targets('b')).toEqual({ before: 'a', after: undefined });
+    expect(move('a', 'c', 'after')).toBe(false);
+  });
+
   it('steps over hidden columns, which keep their places', () => {
     const { move, order, targets } = sheet(flat, {
       initialState: { columnVisibility: { b: false } },
