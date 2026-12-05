@@ -6,10 +6,11 @@ When you make a choice that a future contributor would question, add it here.
 
 ## Package
 
-- **One package with three entry points.** The headless hooks (`@codemancers/sheets`), the components (`/ui`) and the theme (`/styles.css`) ship together, so there's one version to install and keep in step. An app that renders its own markup imports the headless entry only, and gets no components or styles.
+- **One package with four entry points.** The headless hooks (`@codemancers/sheets`), the components (`/ui`), the windowed sheet (`/virtual`) and the theme (`/styles.css`) ship together, so there's one version to install and keep in step. An app that renders its own markup imports the headless entry only, and gets no components or styles.
 - **Built with `tsc` to ES modules, with no bundler.** Each source file becomes one module and keeps its `'use client'` directive, which the Next.js App Router needs.
 - **No runtime dependencies.** The icons are inlined from Heroicons and Lucide, with their licence notices, and a small `cx` helper replaces `clsx`.
 - **TanStack Table is a peer dependency.** Apps import `createColumnHelper` and TanStack's types themselves, and extend `ColumnMeta` and `TableMeta` through module augmentation. Under pnpm an app can only augment a module it has installed. A peer dependency also keeps a single copy of TanStack in the app.
+- **TanStack Virtual is an optional peer, behind its own entry.** `VirtualSheet` needs it, and nothing outside `/virtual` imports it, so apps that don't window don't install it. The range starts at 3.13.15, which added `useFlushSync`, the newest option the sheet uses (TanStack Virtual's changelog). The unit and e2e tests pass on it and on the latest.
 - **TanStack Table v9.** v8 and v9 can't share a peer range: v9's types take the feature set as their first argument, and its tables are built from registered features. `@codemancers/sheets` 0.2 is the last release for v8.
 - **React 19 only.** The apps that use the package are on React 19, so React 18 isn't tested or supported.
 - **The components need Tailwind v4.** They're styled with Tailwind classes, and `styles.css` adds those classes to the app's Tailwind build, so there's no separate stylesheet to load or override. An app without Tailwind can add it, or build its own markup on the headless layer.
@@ -85,6 +86,22 @@ TanStack Table's [virtualized infinite scrolling example](https://tanstack.com/t
 - **Not while loading, and not before the sheet is laid out** (ours). A sheet with no height, as in jsdom or while hidden, has nothing to measure.
 - **A `ref`, not a reset prop.** Scrolling back to the top for a new search is up to the app, in the handler that changes it, as TanStack's example does when the sort changes. React 19 takes `ref` as a prop, and it reaches the root, which is what scrolls.
 - **Two placeholder rows while loading** (ours), the same ones as the loading state.
+
+## Windowing
+
+TanStack Table's [virtualization guide](https://tanstack.com/table/latest/docs/guide/virtualization) calls virtualization "a rendering strategy, not a table feature", and its examples use TanStack Virtual. `VirtualSheet` follows them. They don't cover the choices below, so each one names where it comes from.
+
+- **Its own component, sharing `Sheet`'s shell** (ours). Everything but the rows is the same, so both render `SheetShell`, each with its own body. The shell isn't exported, so the body slot isn't public API, and plain `Sheet` renders as it did.
+- **Each row placed on its own, with `top`,** in a wrapper TanStack Virtual measures, as in TanStack Table's examples. A transform, as TanStack Virtual's examples use, makes each row a stacking context, and a row covered the error tooltip of the row above (ours).
+- **The header's height is the scroll margin and padding.** The sticky header sits above the rows in the same scroller. TanStack Virtual's API says to measure the margin with `getBoundingClientRect()` or a ResizeObserver, and uses `scrollPaddingStart` for what scrolling to a row must clear.
+- **The scroller is found from the rows' own element** (ours). TanStack Virtual looks for it in the body's layout effects, and the root's ref isn't attached until after them.
+- **`estimateSize` is `rowHeight`,** the minimum height, and every row drawn is measured, as TanStack Virtual advises for rows of different heights.
+- **A row with focus stays drawn** (ours, with `rangeExtractor`, which TanStack Virtual offers for drawing items outside the visible range). An open editor would otherwise unmount, and lose what was typed, when it scrolled away.
+- **`highlightedRowId` scrolls once per id,** with `scrollToIndex`, as soon as the row is among the rows (ours). `SheetRow` scrolls itself into view when it mounts highlighted. In a window a row mounts each time it scrolls back in, which would pull the sheet back to it, so an internal context turns that off for `VirtualSheet` only.
+- **`aria-rowcount` and `aria-rowindex`,** as WAI-ARIA asks when rows are missing from the page. The count is -1, WAI-ARIA's value for an unknown count, while `onEndReached` is passed or `isLoadingMore` is set: with the README's recipe, a handler means there are more pages (ours). During a background refetch the recipe passes none, so the count is the rows loaded until it ends. While loading or empty, every row is on the page, so there's no count.
+- **The server renders the first 25 rows:** the 20 that fill an assumed height, 20 rows of `rowHeight` (ours), passed as TanStack Virtual's `initialRect`, which its docs give for running on a server, and the 5 it draws ahead (`overscan`).
+- **`useFlushSync: false`,** as TanStack Virtual's React docs advise for React 19.
+- **Not in the first version:** windowing columns, passing TanStack Virtual's options through, and a sticky add row.
 
 ## Accessibility and languages
 

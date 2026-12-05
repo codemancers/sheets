@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useContext, useRef } from 'react';
 import type { RowData, Table } from '@tanstack/react-table';
 import type { SheetFeatures } from '../hooks/use-sheet.js';
 import { SheetColumn } from './sheet-column.js';
@@ -9,6 +9,7 @@ import { SheetRowNumber } from './sheet-row-number.js';
 import { SheetSpacerColumn } from './sheet-spacer-column.js';
 import { sheetGrid } from './grid.js';
 import { ColumnsMenu } from './sheet-columns-menu.js';
+import { SheetWindowContext } from './sheet-window.js';
 
 export type SheetHeaderProps<TData extends RowData> = {
   table: Table<SheetFeatures, TData>;
@@ -29,6 +30,7 @@ export function SheetHeader<TData extends RowData>({
   // One per header, so a column dragged in one sheet can't land in another.
   const dragged = useRef<string | null>(null);
   const pinned = table.getIsSomeColumnsPinned('start');
+  const place = useContext(SheetWindowContext);
   return (
     <DraggedColumnContext.Provider value={dragged}>
       <div
@@ -39,6 +41,7 @@ export function SheetHeader<TData extends RowData>({
           <div
             key={headerGroup.id}
             role="row"
+            aria-rowindex={place ? index + 1 : undefined}
             className="grid"
             style={sheetGrid}
           >
