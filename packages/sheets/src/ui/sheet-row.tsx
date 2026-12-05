@@ -3,8 +3,9 @@
 import type { CellContext, Row, RowData } from '@tanstack/react-table';
 import type { SheetFeatures } from '../hooks/use-sheet.js';
 import { cx } from './cx.js';
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { SheetCell } from './sheet-cell.js';
+import { SheetWindowContext } from './sheet-window.js';
 import { SheetTextCell } from './cells/text-cell.js';
 import { SheetRowNumber } from './sheet-row-number.js';
 import { SheetSpacerColumn } from './sheet-spacer-column.js';
@@ -59,23 +60,27 @@ export function SheetRow<TData extends RowData>({
 }: SheetRowProps<TData>) {
   const cells = row.getVisibleCells();
   const ref = useRef<HTMLDivElement | null>(null);
+  const place = useContext(SheetWindowContext);
+  const scrollsItself = place === null;
 
   // Scroll the highlighted row into view on the frame it becomes highlighted.
   // jsdom (vitest) doesn't implement scrollIntoView; guard so tests don't crash.
   useEffect(() => {
     if (
       highlight &&
+      scrollsItself &&
       ref.current &&
       typeof ref.current.scrollIntoView === 'function'
     ) {
       ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [highlight]);
+  }, [highlight, scrollsItself]);
 
   return (
     <div
       ref={ref}
       role="row"
+      aria-rowindex={place ? place.headerRows + rowIndex + 1 : undefined}
       aria-current={open || undefined}
       // For tests in apps, which can't see a highlight by its colour.
       data-highlighted={highlight || undefined}

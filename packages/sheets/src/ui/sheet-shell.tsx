@@ -6,6 +6,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   type CSSProperties,
   type ReactNode,
@@ -19,6 +20,7 @@ import { SheetLoading } from './sheet-loading.js';
 import { SheetHeader } from './sheet-header.js';
 import { AnnounceContext } from './sheet-column-move.js';
 import type { SheetProps } from './sheet.js';
+import { SheetWindowContext } from './sheet-window.js';
 import { useEndReached } from './use-end-reached.js';
 import {
   defaultSheetLabels,
@@ -53,10 +55,11 @@ export type SheetBodyProps<TData extends RowData> = {
  * Everything around the rows: the scroll container, the header, the loading
  * and empty states, the placeholder rows and the add row. `Body` draws the
  * rows. Internal: `ui/index.ts` doesn't export it, so the body slot isn't
- * public API.
+ * public API. `windowed` is for a body that draws only the rows on screen.
  */
 export function SheetShell<TData extends RowData>({
   Body,
+  windowed = false,
   instance,
   className,
   rowHeight = DEFAULT_ROW_HEIGHT,
@@ -76,6 +79,7 @@ export function SheetShell<TData extends RowData>({
   ref,
 }: SheetProps<TData> & {
   Body: (props: SheetBodyProps<TData>) => ReactNode;
+  windowed?: boolean;
 }) {
   const { table, cellStatus, rowChanges } = instance;
   // Apps usually pass labels inline, a new object on every render. Keep the
@@ -140,6 +144,21 @@ export function SheetShell<TData extends RowData>({
   const rows =
     top.length || bottom.length ? [...top, ...center, ...bottom] : center;
 
+  // With rows missing from the page, each row says where it is in the whole
+  // table, and the table how many rows it has: -1 while more may come,
+  // WAI-ARIA's value for a count that isn't known.
+  const headerRows = table.getHeaderGroups().length;
+  const place = useMemo(
+    () => (windowed ? { headerRows, rowCount: rows.length } : null),
+    [windowed, headerRows, rows.length],
+  );
+  const rowCount =
+    !windowed || isLoading || rows.length === 0
+      ? undefined
+      : onEndReached || isLoadingMore
+        ? -1
+        : headerRows + rows.length + (onAddRow ? 1 : 0);
+
   const onScroll = useEndReached(rootRef, {
     onEndReached,
     isLoading,
@@ -150,82 +169,85 @@ export function SheetShell<TData extends RowData>({
   return (
     <SheetLabelsProvider value={text}>
       <AnnounceContext.Provider value={announce}>
-        <div
-          ref={rootRef}
-          onScroll={onScroll}
-          role="table"
-          style={columns}
-          className={cx(
-            // Focus scrolls a cell clear of the pinned columns, except in a
-            // pinned cell, which is always inside them and would scroll the
-            // sheet back to the start.
-            'flex h-full w-full scroll-ps-(--sheet-pinned-width) flex-col overflow-auto bg-sheet-bg has-[[data-pinned]:focus-within]:scroll-ps-0 text-sm text-sheet-fg dark:bg-sheet-bg-dark dark:text-sheet-fg-dark',
-            className,
-          )}
-        >
-          <SheetHeader
-            table={table}
-            enableColumnOrdering={enableColumnOrdering}
-            enableColumnPinning={enableColumnPinning}
-            enableColumnHiding={enableColumnHiding}
-          />
+        <SheetWindowContext.Provider value={place}>
           <div
-            role="rowgroup"
-            aria-busy={isLoading || undefined}
-            // As wide as the columns, not the sheet, so pinned cells stay in
-            // place however far it scrolls.
-            className="flex w-max min-w-full flex-col"
+            ref={rootRef}
+            onScroll={onScroll}
+            role="table"
+            aria-rowcount={rowCount}
+            style={columns}
+            className={cx(
+              // Focus scrolls a cell clear of the pinned columns, except in a
+              // pinned cell, which is always inside them and would scroll the
+              // sheet back to the start.
+              'flex h-full w-full scroll-ps-(--sheet-pinned-width) flex-col overflow-auto bg-sheet-bg has-[[data-pinned]:focus-within]:scroll-ps-0 text-sm text-sheet-fg dark:bg-sheet-bg-dark dark:text-sheet-fg-dark',
+              className,
+            )}
           >
-            {isLoading ? (
-              (loadingState ?? (
-                <SheetLoading
-                  columnCount={table.getVisibleLeafColumns().length}
-                  rowHeight={rowHeight}
-                />
-              ))
-            ) : rows.length === 0 ? (
-              <SheetEmpty>
-                {/* `emptyState` means there's no data. Here there is, but the
-                  filters hide all of it. */}
-                {table.state.columnFilters.length > 0 ? (
-                  <>
-                    {text.noMatches}{' '}
-                    <button
-                      type="button"
-                      onClick={() => table.setColumnFilters([])}
-                      className="text-sheet-link hover:text-sheet-link-hover dark:text-sheet-link-dark dark:hover:text-sheet-link-hover-dark"
-                    >
-                      {text.clearFilters}
-                    </button>
-                  </>
-                ) : (
-                  emptyState
-                )}
-              </SheetEmpty>
-            ) : (
-              <>
-                <Body
-                  rows={rows}
-                  rowHeight={rowHeight}
-                  highlightedRowId={highlightedRowId}
-                  openRowId={openRowId}
-                  cellStatus={cellStatus}
-                  rowChanges={rowChanges}
-                />
-                {isLoadingMore && (
+            <SheetHeader
+              table={table}
+              enableColumnOrdering={enableColumnOrdering}
+              enableColumnPinning={enableColumnPinning}
+              enableColumnHiding={enableColumnHiding}
+            />
+            <div
+              role="rowgroup"
+              aria-busy={isLoading || undefined}
+              // As wide as the columns, not the sheet, so pinned cells stay in
+              // place however far it scrolls.
+              className="flex w-max min-w-full flex-col"
+            >
+              {isLoading ? (
+                (loadingState ?? (
                   <SheetLoading
                     columnCount={table.getVisibleLeafColumns().length}
-                    rowCount={2}
                     rowHeight={rowHeight}
                   />
-                )}
-              </>
+                ))
+              ) : rows.length === 0 ? (
+                <SheetEmpty>
+                  {/* `emptyState` means there's no data. Here there is, but the
+                  filters hide all of it. */}
+                  {table.state.columnFilters.length > 0 ? (
+                    <>
+                      {text.noMatches}{' '}
+                      <button
+                        type="button"
+                        onClick={() => table.setColumnFilters([])}
+                        className="text-sheet-link hover:text-sheet-link-hover dark:text-sheet-link-dark dark:hover:text-sheet-link-hover-dark"
+                      >
+                        {text.clearFilters}
+                      </button>
+                    </>
+                  ) : (
+                    emptyState
+                  )}
+                </SheetEmpty>
+              ) : (
+                <>
+                  <Body
+                    rows={rows}
+                    rowHeight={rowHeight}
+                    highlightedRowId={highlightedRowId}
+                    openRowId={openRowId}
+                    cellStatus={cellStatus}
+                    rowChanges={rowChanges}
+                  />
+                  {isLoadingMore && (
+                    <SheetLoading
+                      columnCount={table.getVisibleLeafColumns().length}
+                      rowCount={2}
+                      rowHeight={rowHeight}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+            {!isLoading && onAddRow && (
+              <SheetAddRow onClick={onAddRow} disabled={addRowDisabled} />
             )}
           </div>
-          {!isLoading && onAddRow && (
-            <SheetAddRow onClick={onAddRow} disabled={addRowDisabled} />
-          )}
-        </div>
+        </SheetWindowContext.Provider>
         {/* Beside the table, which may hold only rows. */}
         {enableColumnOrdering && (
           <div ref={live} role="status" className="sr-only" />

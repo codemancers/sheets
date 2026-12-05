@@ -10,6 +10,7 @@ import { AddRowDemo } from './demos/add-row-demo';
 import { EditingDemo } from './demos/editing-demo';
 import { LargeDemo } from './demos/large-demo';
 import { LoadMoreDemo } from './demos/load-more-demo';
+import { VirtualDemo } from './demos/virtual-demo';
 import { SortingDemo } from './demos/sorting-demo';
 import { StatesDemo } from './demos/states-demo';
 
@@ -251,7 +252,7 @@ function App() {
           <Demo
             id="large"
             title="1,000 rows"
-            description="Sorted and filtered in the browser, the default: filter Title by its text, and Status and Owner by their values. Grouped headers, and a header that renders markup; columns move within their group. No virtualization yet, so every row is rendered."
+            description="Sorted and filtered in the browser, the default: filter Title by its text, and Status and Owner by their values. Grouped headers, and a header that renders markup; columns move within their group. Every row is rendered."
           >
             <LargeDemo />
           </Demo>
@@ -261,6 +262,13 @@ function App() {
             description="Rows come from a pretend server, 50 at a time: scrolling near the end loads the next 50 (onEndReached and isLoadingMore), with placeholder rows while they load. 500 in all."
           >
             <LoadMoreDemo />
+          </Demo>
+          <Demo
+            id="windowing"
+            title="10,000 rows, windowed"
+            description="VirtualSheet draws only the rows on screen, from @codemancers/sheets/virtual. The rows come from a pretend server, 2,500 at a time, as the sheet is scrolled near its end. Title is pinned and editable: an open editor stays open however far you scroll. The buttons highlight a row far down, and scroll back to the top through the sheet's ref."
+          >
+            <VirtualDemo />
           </Demo>
         </main>
       </div>
