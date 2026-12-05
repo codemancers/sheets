@@ -4,13 +4,14 @@ Instructions for AI coding agents working in this repository. [CONTRIBUTING.md](
 
 ## What this is
 
-`@codemancers/sheets` is a spreadsheet-style data grid for React, built on TanStack Table v9. It's one package with three entry points:
+`@codemancers/sheets` is a spreadsheet-style data grid for React, built on TanStack Table v9. It's one package with four entry points:
 
-| Import                           | Source (`packages/sheets/`)   | Contents                                                                                         |
-| -------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| `@codemancers/sheets`            | `src/index.ts` → `src/hooks/` | Headless: `useSheet`, the editing hooks, the cell context and `useRowDrawer`. No JSX, no styles. |
-| `@codemancers/sheets/ui`         | `src/ui.ts` → `src/ui/`       | `Sheet` and the cells, styled with Tailwind v4 classes                                           |
-| `@codemancers/sheets/styles.css` | `src/styles.css`              | The Tailwind `@source` entry and the `--color-sheet-*` theme tokens                              |
+| Import                           | Source (`packages/sheets/`)       | Contents                                                                                         |
+| -------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `@codemancers/sheets`            | `src/index.ts` → `src/hooks/`     | Headless: `useSheet`, the editing hooks, the cell context and `useRowDrawer`. No JSX, no styles. |
+| `@codemancers/sheets/ui`         | `src/ui.ts` → `src/ui/`           | `Sheet` and the cells, styled with Tailwind v4 classes                                           |
+| `@codemancers/sheets/virtual`    | `src/virtual.ts` → `src/virtual/` | `VirtualSheet`, which draws only the rows on screen with `@tanstack/react-virtual`               |
+| `@codemancers/sheets/styles.css` | `src/styles.css`                  | The Tailwind `@source` entry and the `--color-sheet-*` theme tokens                              |
 
 `apps/playground` is a Vite app with a demo of every feature, and it imports the package from source. `apps/playground-e2e` holds the Playwright tests and the axe scan.
 
@@ -55,7 +56,7 @@ pnpm nx format:write
   - Text in a cell or hook is a prop or option with an English default.
   - Don't hard-code English anywhere else.
 - **Modules** that use hooks or context start with `'use client'`. Relative imports end in `.js`, because the build uses `nodenext`.
-- **No runtime dependencies,** only the peers: `react`, `@tanstack/react-table`, and optionally `tailwindcss`. Icons are inlined in `src/ui/icons.tsx`.
+- **No runtime dependencies,** only the peers: `react`, `@tanstack/react-table`, and optionally `tailwindcss` and `@tanstack/react-virtual`. Only `src/virtual/` imports TanStack Virtual, so apps that don't window never install it. Icons are inlined in `src/ui/icons.tsx`.
 - **Body cells call the column's `cell` function directly** (`SheetCellContent` in `src/ui/sheet-row.tsx`) instead of going through `flexRender`. [docs/decisions.md](docs/decisions.md) explains why; read it before changing this.
 - **Tests:**
   - A bug fix comes with a test that fails without it.

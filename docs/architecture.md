@@ -8,6 +8,7 @@ How `@codemancers/sheets` fits together. [decisions.md](decisions.md) explains w
 | -------- | ---------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Headless | `src/hooks/`     | `@codemancers/sheets`            | TanStack Table with the sheet's defaults, plus the state for editing, saving and opening rows. No JSX, no styles, no imports from `src/ui/`. |
 | UI       | `src/ui/`        | `@codemancers/sheets/ui`         | `Sheet` and the cells: React components styled with Tailwind v4 classes                                                                      |
+| Windowed | `src/virtual/`   | `@codemancers/sheets/virtual`    | `VirtualSheet`: `Sheet`, drawing only the rows on screen with `@tanstack/react-virtual`, an optional peer                                    |
 | Styles   | `src/styles.css` | `@codemancers/sheets/styles.css` | Points the app's Tailwind build at the package's source, and declares the colour tokens                                                      |
 
 An app can use the headless layer alone and render its own markup. Everything from [Rendering](#rendering) on describes the UI layer.
@@ -54,13 +55,13 @@ Statuses, staged values and the open and highlighted rows are all keyed by TanSt
 
 ```mermaid
 flowchart TD
-  Sheet["Sheet (role=table)<br/>sets --sheet-columns and provides the labels"]
+  Sheet["Sheet or VirtualSheet, through SheetShell (role=table)<br/>sets --sheet-columns and provides the labels"]
   Sheet --> Header["SheetHeader<br/>a row per header group"]
   Header --> Column["SheetColumn per header<br/>flexRender, sort button, filter, resize handle"]
   Sheet --> Body["Body rowgroup"]
   Body -->|isLoading| Loading["loadingState, or SheetLoading"]
   Body -->|no rows| Empty["SheetEmpty<br/>or, when filters hide every row, a way to clear them"]
-  Body -->|rows| Row["SheetRow per row"]
+  Body -->|rows| Row["SheetRow per row<br/>(VirtualSheet: per row on screen)"]
   Row --> Cell["SheetCell per visible cell<br/>provides the cell context and draws the status"]
   Cell --> Content["SheetCellContent<br/>calls the column's cell function"]
   Sheet -->|onAddRow| AddRow["SheetAddRow"]
@@ -69,6 +70,8 @@ flowchart TD
 - **One grid for every row.** The root sets `--sheet-columns` to `40px`, then each visible leaf column's size in pixels in the order they're shown, pinned columns first, then `1fr`: the row-number column, the data columns, and a spacer that fills the rest. Header, body, empty, loading and add-row rows all lay out on `var(--sheet-columns)` (`src/ui/grid.ts`), so the columns line up without a `<table>`. A group header spans its leaf columns with `grid-column: span n`.
 - **Pinned columns.** TanStack's column pinning puts start-pinned columns first in the headers and in each row's cells. `sheetColumnVars` (`src/ui/grid.ts`) also sets `--sheet-pin-<n>`, each pinned column's offset from the start edge, and `--sheet-pinned-width`. `pinnedCell` makes a pinned column's header and cells `position: sticky` at their offset, with an opaque background under the row's `--sheet-row-tint`, and darkens the last one's end border. While a column is pinned, the row numbers are sticky too. The rowgroups are as wide as their columns, so the sticky cells hold however far the sheet scrolls, and the root's `scroll-padding-inline-start` keeps a focused cell clear of them. Pinned headers and cells, and the row numbers while they're sticky, carry `data-pinned`, and the padding drops to zero while focus is inside one, which would otherwise scroll the sheet back to the start.
 - **Pinned rows.** The body renders TanStack's pinned top rows, then the rest, then the pinned bottom rows, so a pinned row stays put whatever the sort. Apps pin a new row being filled in to the bottom.
+- **One shell, two bodies.** `SheetShell` (`src/ui/sheet-shell.tsx`, not exported) draws the root, the header, the loading and empty states, the placeholder rows and the add row, and runs `useEndReached`. `Sheet` gives it a body that draws every row. `VirtualSheet` (`src/virtual/virtual-sheet.tsx`) gives it one that draws the rows on screen, and sets `windowed`.
+- **Windowing.** `VirtualSheet`'s body runs TanStack Virtual's `useVirtualizer` on the root, which it finds from its own element, since the root's ref is attached after the body's layout effects. The body is as tall as all the rows (`getTotalSize()`), and each row on screen sits in an absolutely placed wrapper at `top: start - scrollMargin`, measured with `measureElement`. The wrappers are as wide as their columns, so pinned cells hold their place. The header's height, kept by a ResizeObserver, is the `scrollMargin` and `scrollPaddingStart`. `rangeExtractor` adds the row with focus to the rows drawn, and a highlighted row is scrolled to with `scrollToIndex` once per id. With `windowed`, the shell provides `SheetWindowContext` (`src/ui/sheet-window.ts`), from which the header rows, `SheetRow` and `SheetAddRow` take their `aria-rowindex`, and `SheetRow` stops scrolling itself into view. The shell sets the root's `aria-rowcount`.
 - **Reaching the end.** `useEndReached` (`src/ui/use-end-reached.ts`) watches the sheet's scroll. Within 500px of the end, while nothing is loading, it calls `onEndReached` once, and again only after the row count changes or the sheet is scrolled away from the end and back. It checks on mount and when the rows, the loading state or the handler change too, so a handler passed while the sheet is near its end is called straight away. `isLoadingMore` adds two placeholder rows after the rows, and `ref` reaches the root, which is what scrolls.
 - **Resizing re-renders only the handle.** This is TanStack v9's advice for `columnResizeMode: 'onChange'`:
   - `useSheet` passes `useTable` a selector that leaves out `columnSizing` and `columnResizing`, so a drag doesn't re-render the component that calls it, or anything below. An app that controls `columnSizing` through `state` re-renders anyway, and the sheet with it.
