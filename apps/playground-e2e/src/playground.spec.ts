@@ -801,6 +801,29 @@ test('sorts 1,000 rows in the browser', async ({ page }) => {
   ).toHaveText('Accessibility pass');
 });
 
+test('loads the next rows near the end, until there are no more', async ({
+  page,
+}) => {
+  const region = demo(page, 'Loading as you scroll');
+  const sheet = region.getByRole('table');
+  // The header row, then the rows loaded so far.
+  await expect(region.getByRole('row')).toHaveCount(51);
+
+  for (let loaded = 100; loaded <= 500; loaded += 50) {
+    await sheet.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(region.getByRole('row')).toHaveCount(loaded + 1);
+  }
+
+  // All 500 are loaded: scrolling to the end asks for nothing more.
+  await sheet.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await page.waitForTimeout(500);
+  await expect(region.getByRole('row')).toHaveCount(501);
+});
+
 test.describe('filtering', () => {
   const region = '1,000 rows';
   // Two header rows (the groups, then the columns), then the data rows.
