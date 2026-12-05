@@ -20,6 +20,7 @@ A spreadsheet-style data grid for React. It's built on [TanStack Table](https://
 - [Sorting and filtering](#sorting-and-filtering)
 - [Editing and saving](#editing-and-saving)
 - [Layout and states](#layout-and-states)
+- [Loading as you scroll](#loading-as-you-scroll)
 - [Reordering columns](#reordering-columns)
 - [Hiding and pinning columns](#hiding-and-pinning-columns)
 - [Adding rows](#adding-rows)
@@ -413,6 +414,34 @@ useEffect(() => {
 <Sheet instance={sheet} onAddRow={() => setHighlightedRowId(addTask().id)} highlightedRowId={highlightedRowId} />;
 ```
 
+## Loading as you scroll
+
+For a list too long to fetch at once, load the rows a page at a time. The sheet calls `onEndReached` when it's scrolled within 500px of its end, as in TanStack Table's [virtualized infinite scrolling example](https://tanstack.com/table/latest/docs/framework/react/examples/virtualized-infinite-scrolling), and your data layer fetches the next page. With TanStack Query's [`useInfiniteQuery`](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries), pass the handler only while there's a page to fetch:
+
+```tsx
+const sheetRef = useRef<HTMLDivElement>(null);
+const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage } = useInfiniteQuery({
+  queryKey: ['tasks', search],
+  queryFn: ({ pageParam }) => fetchTasks({ search, page: pageParam }),
+  initialPageParam: 1,
+  getNextPageParam: (last, _all, page) => (last.hasNext ? page + 1 : undefined),
+});
+const tasks = useMemo(() => data?.pages.flatMap((page) => page.rows) ?? [], [data]);
+
+const sheet = useSheet({ columns, data: tasks, getRowId: (task) => task.id, manualSorting: true, manualFiltering: true });
+
+<Sheet ref={sheetRef} instance={sheet} isLoadingMore={isFetchingNextPage} onEndReached={hasNextPage && !isFetching ? () => fetchNextPage() : undefined} />;
+```
+
+- **One fetch at a time:** TanStack Query warns that fetching the next page while another fetch runs can overwrite data. Its guide checks `hasNextPage && !isFetching` inside the handler; here the same check decides whether to pass one. The sheet calls once each time it reaches the end, so a call that did nothing, during a background refetch say, would leave it waiting until it's scrolled away and back. With no handler, nothing is called, and the sheet calls as soon as one is passed.
+- **When it's called:** once on reaching the end, like React Native's `onEndReached`. It's called again after the row count changes, so rows that still don't fill the sheet load the next page too. It's also called again after the sheet is scrolled away from the end and back, which retries a page that failed. It isn't called while `isLoading` or `isLoadingMore` is set.
+- **`isLoadingMore`** shows two placeholder rows after the rows.
+- **`ref`** is the sheet's root element, which is what scrolls. When the search or sort changes, scroll back to the top in the same handler with `sheetRef.current?.scrollTo({ top: 0 })`, as TanStack's example does when the sort changes.
+- **A fixed height:** the sheet asks when it's within 500px of the end of its own scroll. Without a bounded height it never scrolls, so it loads page after page. TanStack's virtualization guide lists this as a pitfall.
+- **Every loaded row is still drawn.** That's fine for a few thousand rows.
+- **In unit tests,** jsdom has no layout, so the sheet doesn't call `onEndReached`. If your tests fake its `clientHeight`, fake `scrollHeight` too, or every page loads one after another.
+- **Sorting and filtering** belong on the server once only some rows are loaded, so set `manualSorting` and `manualFiltering`. See [Server-side data](#sorting-and-filtering).
+
 ## Reordering columns
 
 `enableColumnOrdering` lets people move columns. Each header gets a grip, shown on hover or focus, and always on touch screens:
@@ -714,7 +743,7 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 
 ## Limitations
 
-- **No virtualisation yet.** Every row is rendered. Hundreds to a few thousand rows are fine; beyond that, render your own body with `@tanstack/react-virtual` through the headless API.
+- **No virtualisation yet.** Every row is rendered. Hundreds to a few thousand rows are fine, and [loading as you scroll](#loading-as-you-scroll) keeps each fetch small; beyond that, render your own body with `@tanstack/react-virtual` through the headless API.
 - **No arrow-key navigation between cells.**
 - **Columns move one at a time:** a whole group can't be dragged yet.
 - **Text editors only.** The built-in editors are for text; other types need your own cells (see [Your own editable cells](#your-own-editable-cells)).
@@ -740,13 +769,13 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 
 ### `@codemancers/sheets/ui`
 
-| Export                                                                                                                     | What it is                                                                                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Sheet`                                                                                                                    | The grid. Props: [Layout and states](#layout-and-states), [`enableColumnOrdering`](#reordering-columns), [`enableColumnHiding` and `enableColumnPinning`](#hiding-and-pinning-columns) and `labels`. |
-| `SheetColumnsMenu`                                                                                                         | A "Columns" button with a checklist to show and hide columns. Props: `instance`, `className`, `labels`. See [Hiding and pinning columns](#hiding-and-pinning-columns).                               |
-| `SheetTextCell`, `SheetLinkCell`, `SheetPrimaryCell`, `SheetEditableTextCell`, `SheetActionsCell`                          | The built-in cells.                                                                                                                                                                                  |
-| `SheetLabels`, `defaultSheetLabels`                                                                                        | The label type and the English defaults.                                                                                                                                                             |
-| `SheetHeader`, `SheetRow`, `SheetCell`, `SheetRowNumber`, `SheetEmpty`, `SheetLoading`, `SheetAddRow`, `SheetSpacerColumn` | The pieces `Sheet` is built from, for composing your own. They must render inside a `Sheet`. `SheetHeader` takes `enableColumnOrdering`, `enableColumnHiding` and `enableColumnPinning` too.         |
+| Export                                                                                                                     | What it is                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sheet`                                                                                                                    | The grid. Props: [Layout and states](#layout-and-states), [`onEndReached`, `isLoadingMore` and `ref`](#loading-as-you-scroll), [`enableColumnOrdering`](#reordering-columns), [`enableColumnHiding` and `enableColumnPinning`](#hiding-and-pinning-columns) and `labels`. |
+| `SheetColumnsMenu`                                                                                                         | A "Columns" button with a checklist to show and hide columns. Props: `instance`, `className`, `labels`. See [Hiding and pinning columns](#hiding-and-pinning-columns).                                                                                                    |
+| `SheetTextCell`, `SheetLinkCell`, `SheetPrimaryCell`, `SheetEditableTextCell`, `SheetActionsCell`                          | The built-in cells.                                                                                                                                                                                                                                                       |
+| `SheetLabels`, `defaultSheetLabels`                                                                                        | The label type and the English defaults.                                                                                                                                                                                                                                  |
+| `SheetHeader`, `SheetRow`, `SheetCell`, `SheetRowNumber`, `SheetEmpty`, `SheetLoading`, `SheetAddRow`, `SheetSpacerColumn` | The pieces `Sheet` is built from, for composing your own. They must render inside a `Sheet`. `SheetHeader` takes `enableColumnOrdering`, `enableColumnHiding` and `enableColumnPinning` too.                                                                              |
 
 ### `@codemancers/sheets/styles.css`
 
