@@ -18,17 +18,10 @@ import type { SheetProps } from '../ui/sheet.js';
 import { SheetRow } from '../ui/sheet-row.js';
 import { SheetShell, type SheetBodyProps } from '../ui/sheet-shell.js';
 
-/**
- * The sheet's height, in rows, until it's measured, as on the server. The
- * rows that fill it, and those drawn ahead, are in the server's HTML.
- */
+// The sheet's height in rows until it's measured, as on the server.
 const ASSUMED_ROWS_IN_VIEW = 20;
 
-/**
- * `Sheet`, drawing only the rows on screen, with TanStack Virtual: for lists
- * of thousands of rows. It takes the same props and needs a bounded height
- * to scroll in.
- */
+/** `Sheet`, drawing only the rows on screen. It needs a bounded height. */
 export function VirtualSheet<TData extends RowData>(props: SheetProps<TData>) {
   return <SheetShell {...props} Body={VirtualRows} windowed />;
 }
@@ -42,16 +35,14 @@ function VirtualRows<TData extends RowData>({
   rowChanges,
 }: SheetBodyProps<TData>) {
   const body = useRef<HTMLDivElement>(null);
-  // The sheet's root is what scrolls. Its ref is attached after these rows'
-  // layout effects run, where TanStack Virtual looks for it, so it's found
-  // from the rows' own element instead.
+  // The root scrolls, but its ref is attached after these rows' layout
+  // effects, where TanStack Virtual looks for it: find it from inside.
   const getScrollElement = useCallback(
     () => body.current?.closest<HTMLElement>('[role="table"]') ?? null,
     [],
   );
 
-  // The sticky header is above the rows, in the same scroller: the rows start
-  // below it, and a row scrolled to stays clear of it.
+  // The sticky header sits above the rows, in the same scroller.
   const [headerHeight, setHeaderHeight] = useState(0);
   useLayoutEffect(() => {
     const header = getScrollElement()?.querySelector('[role="rowgroup"]');
@@ -65,8 +56,7 @@ function VirtualRows<TData extends RowData>({
     return () => observer.disconnect();
   }, [getScrollElement]);
 
-  // A row with focus in it, such as an open editor, stays drawn however far
-  // the sheet scrolls from it.
+  // A row with focus, such as an open editor, stays drawn.
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const focusedIndex =
     focusedId === null ? -1 : rows.findIndex((row) => row.id === focusedId);
@@ -109,8 +99,7 @@ function VirtualRows<TData extends RowData>({
     useFlushSync: false,
   });
 
-  // A highlighted row is scrolled to once, as soon as it's among the rows,
-  // which may be after it's highlighted. It doesn't scroll itself here.
+  // Scroll to a highlighted row once, as soon as it's among the rows.
   const scrolledTo = useRef<string | undefined>(undefined);
   const highlightIndex =
     highlightedRowId === undefined
@@ -142,9 +131,8 @@ function VirtualRows<TData extends RowData>({
             key={item.key}
             data-index={item.index}
             ref={virtualizer.measureElement}
-            // Placed with `top`, not a transform: a transform makes each row
-            // a stacking context, and a row would cover the error tooltip of
-            // the row above.
+            // `top`, not a transform: a transform makes each row a stacking
+            // context, which covers the error tooltip of the row above.
             className="absolute start-0 w-max min-w-full"
             style={{ top: item.start - margin }}
           >

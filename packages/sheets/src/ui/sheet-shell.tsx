@@ -52,10 +52,8 @@ export type SheetBodyProps<TData extends RowData> = {
 };
 
 /**
- * Everything around the rows: the scroll container, the header, the loading
- * and empty states, the placeholder rows and the add row. `Body` draws the
- * rows. Internal: `ui/index.ts` doesn't export it, so the body slot isn't
- * public API. `windowed` is for a body that draws only the rows on screen.
+ * Everything around the rows, which `Body` draws. Internal: `ui/index.ts`
+ * doesn't export it, so the body slot isn't public API.
  */
 export function SheetShell<TData extends RowData>({
   Body,
@@ -144,9 +142,8 @@ export function SheetShell<TData extends RowData>({
   const rows =
     top.length || bottom.length ? [...top, ...center, ...bottom] : center;
 
-  // With rows missing from the page, each row says where it is in the whole
-  // table, and the table how many rows it has: -1 while more may come,
-  // WAI-ARIA's value for a count that isn't known.
+  // With rows missing from the page, rows and table say where and how many:
+  // -1 while more may come, WAI-ARIA's value for an unknown count.
   const headerRows = table.getHeaderGroups().length;
   const windowing = useMemo(
     () => (windowed ? { headerRows, rowCount: rows.length } : null),

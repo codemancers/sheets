@@ -90,13 +90,11 @@ afterEach(() => {
   delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
 
-/** The height of the rows, from the windowed body's own height. */
 function totalHeight(sheet: Element) {
   const body = sheet.querySelector('[data-index]')?.parentElement;
   return body ? parseFloat(body.style.height) : 0;
 }
 
-/** Scrolls the sheet to `top`, as a person would. */
 function scrollTo(top: number) {
   const sheet = screen.getByRole('table');
   scrollTops.set(sheet, top);
@@ -184,8 +182,7 @@ describe('VirtualSheet', () => {
     expect(onEndReached).toHaveBeenCalledTimes(1);
   });
 
-  // A new search, say, while far down the old one: the browser pulls the
-  // scroll position back within the new rows.
+  // The browser pulls the scroll back within the fewer rows.
   it('draws the new rows when fewer replace them far down', () => {
     const { rerender } = render(<TestSheet rows={rowsFrom(1000)} />);
     scrollTo(500 * ROW);
@@ -225,8 +222,6 @@ describe('VirtualSheet', () => {
       await waitFor(() => expect(drawn('Row 1500')).toBe(true));
     });
 
-    // In a window a row mounts again each time it scrolls back in, and a row
-    // that scrolled itself into view would pull the sheet back to it.
     it("doesn't pull the sheet back once it's been scrolled away from", async () => {
       const { rerender } = render(
         <TestSheet rows={rowsFrom(1000)} highlightedRowId="500" />,

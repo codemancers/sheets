@@ -62,7 +62,6 @@ export type SheetProps<TData extends RowData> = {
   ref?: Ref<HTMLDivElement>;
 };
 
-/** Draws every row. */
 function AllRows<TData extends RowData>({
   rows,
   rowHeight,

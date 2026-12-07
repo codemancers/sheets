@@ -888,16 +888,13 @@ test.describe('windowing', () => {
       .getByRole('button', { name: 'Highlight task 2,000' })
       .click();
     const highlighted = demo(page, region).locator('[data-highlighted]');
-    // TanStack Virtual settles a scroll it made over animation frames, which
-    // a busy headless browser can hold back for seconds.
+    // TanStack Virtual settles its scrolls over frames, slow in busy browsers.
     const slowExpect = expect.configure({ timeout: 15_000 });
     await slowExpect(highlighted).toContainText('#2000');
     await slowExpect(highlighted).toBeInViewport();
 
-    // Away, then back to just above it: the sheet scrolled to the row once,
-    // and doesn't pull the view back to it. A row scrolling itself into view
-    // as it's drawn again is the unit tests' to catch: here TanStack
-    // Virtual's own scroll corrections can cancel it.
+    // Away and back: the sheet doesn't pull the view back to the row. A row
+    // scrolling itself into view is the unit tests' to catch.
     const nearby = (await scrollTop(page)) - 100;
     await scrollTo(page, 0);
     await slowExpect(highlighted).not.toBeAttached();
@@ -934,8 +931,7 @@ test.describe('windowing', () => {
     );
   };
 
-  // The rows are placed on their own, outside the flow, so check they still
-  // line up under the headers and keep the pinned title, both ways round.
+  // Rows are placed outside the flow: check they line up, both ways round.
   for (const rtl of [false, true]) {
     test(`lines the rows up under their headers, title pinned${rtl ? ', right to left' : ''}`, async ({
       page,

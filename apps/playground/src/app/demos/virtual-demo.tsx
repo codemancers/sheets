@@ -43,10 +43,7 @@ const columns = task.columns([
 const button =
   'rounded-md border border-zinc-950/10 px-3 py-1.5 text-sm hover:bg-zinc-950/5 dark:border-white/15 dark:hover:bg-white/10';
 
-/**
- * 10,000 rows from a pretend server, 2,500 at a time, in a sheet that draws
- * only the rows on screen.
- */
+/** 10,000 rows from a pretend server, 2,500 at a time, windowed. */
 export function VirtualDemo() {
   const rtl = useContext(RtlContext);
   const [loaded, setLoaded] = useState(PAGE);
