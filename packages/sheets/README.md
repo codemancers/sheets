@@ -21,6 +21,7 @@ A spreadsheet-style data grid for React. It's built on [TanStack Table](https://
 - [Editing and saving](#editing-and-saving)
 - [Layout and states](#layout-and-states)
 - [Loading as you scroll](#loading-as-you-scroll)
+- [Windowing](#windowing)
 - [Reordering columns](#reordering-columns)
 - [Hiding and pinning columns](#hiding-and-pinning-columns)
 - [Adding rows](#adding-rows)
@@ -438,9 +439,34 @@ const sheet = useSheet({ columns, data: tasks, getRowId: (task) => task.id, manu
 - **`isLoadingMore`** shows two placeholder rows after the rows.
 - **`ref`** is the sheet's root element, which is what scrolls. When the search or sort changes, scroll back to the top in the same handler with `sheetRef.current?.scrollTo({ top: 0 })`, as TanStack's example does when the sort changes.
 - **A fixed height:** the sheet asks when it's within 500px of the end of its own scroll. Without a bounded height it never scrolls, so it loads page after page. TanStack's virtualization guide lists this as a pitfall.
-- **Every loaded row is still drawn.** That's fine for a few thousand rows.
+- **`Sheet` draws every loaded row.** That's fine for a few thousand rows; for more, see [Windowing](#windowing).
 - **In unit tests,** jsdom has no layout, so the sheet doesn't call `onEndReached`. If your tests fake its `clientHeight`, fake `scrollHeight` too, or every page loads one after another.
 - **Sorting and filtering** belong on the server once only some rows are loaded, so set `manualSorting` and `manualFiltering`. See [Server-side data](#sorting-and-filtering).
+
+## Windowing
+
+For tens of thousands of rows, `VirtualSheet` draws only the rows on screen, with [TanStack Virtual](https://tanstack.com/virtual/latest), as TanStack Table's [virtualization guide](https://tanstack.com/table/latest/docs/framework/react/guide/virtualization) does. It takes `Sheet`'s props, loading as you scroll included. It has its own entry point, so only apps that use it install TanStack Virtual:
+
+```sh
+pnpm add @tanstack/react-virtual
+```
+
+```tsx
+import { VirtualSheet } from '@codemancers/sheets/virtual';
+
+<div style={{ height: 600 }}>
+  <VirtualSheet instance={sheet} />
+</div>;
+```
+
+- **A bounded height:** the sheet scrolls itself, so it needs a height, from its parent or `className`. TanStack's guide lists a container without one as a pitfall.
+- **Rows are measured as they're drawn,** so a row taller than `rowHeight` doesn't overlap the next.
+- **A row with focus stays drawn,** such as an open editor, however far the sheet scrolls from it.
+- **`highlightedRowId`** scrolls to the row once, as soon as it's among the rows. Scrolling away from it isn't undone.
+- **Assistive tech** hears each row's place in the whole table (`aria-rowindex`), and the table's row count (`aria-rowcount`). The count is -1 while `onEndReached` is passed or `isLoadingMore` is set, which WAI-ARIA uses for a count that isn't known.
+- **Server rendering:** the server's HTML has the first 25 rows: the 20 that fill the height it assumes, and 5 drawn ahead. The rest are drawn once the sheet is measured.
+- **In unit tests,** jsdom has no layout, so no rows are drawn. Fake the sizes TanStack Virtual reads: the sheet's `clientHeight` and `offsetHeight` (which one depends on its version), each row's `offsetHeight`, and the sheet's `scrollTop`.
+- **Columns aren't windowed:** every column of a drawn row is drawn.
 
 ## Reordering columns
 
@@ -719,7 +745,7 @@ Resizing doesn't re-render the component that calls `useSheet`, so widths read w
 
 ## Accessibility
 
-- **Table semantics:** the sheet is a table to assistive tech. Headers carry `aria-sort`, and the row-number column is named. Loading rows are marked busy, and the placeholder rows are hidden.
+- **Table semantics:** the sheet is a table to assistive tech. Headers carry `aria-sort`, and the row-number column is named. Loading rows are marked busy, and the placeholder rows are hidden. `VirtualSheet` also gives each row its place in the table, and the table its row count.
 - **Keyboard:**
   - Tab reaches the sort and filter buttons, move grips, column menus, resize handles, cells and row actions. Row actions appear on focus as well as hover.
   - A filter button opens its filter with focus inside it. Escape, or Enter in a text filter, closes it and returns focus to the button.
@@ -743,7 +769,7 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 
 ## Limitations
 
-- **No virtualisation yet.** Every row is rendered. Hundreds to a few thousand rows are fine, and [loading as you scroll](#loading-as-you-scroll) keeps each fetch small; beyond that, render your own body with `@tanstack/react-virtual` through the headless API.
+- **Rows are windowed, columns aren't.** `Sheet` draws every row, and [`VirtualSheet`](#windowing) the rows on screen, with all their columns.
 - **No arrow-key navigation between cells.**
 - **Columns move one at a time:** a whole group can't be dragged yet.
 - **Text editors only.** The built-in editors are for text; other types need your own cells (see [Your own editable cells](#your-own-editable-cells)).
@@ -776,6 +802,14 @@ Not yet supported: moving between cells with the arrow keys (`role="grid"`).
 | `SheetTextCell`, `SheetLinkCell`, `SheetPrimaryCell`, `SheetEditableTextCell`, `SheetActionsCell`                          | The built-in cells.                                                                                                                                                                                                                                                       |
 | `SheetLabels`, `defaultSheetLabels`                                                                                        | The label type and the English defaults.                                                                                                                                                                                                                                  |
 | `SheetHeader`, `SheetRow`, `SheetCell`, `SheetRowNumber`, `SheetEmpty`, `SheetLoading`, `SheetAddRow`, `SheetSpacerColumn` | The pieces `Sheet` is built from, for composing your own. They must render inside a `Sheet`. `SheetHeader` takes `enableColumnOrdering`, `enableColumnHiding` and `enableColumnPinning` too.                                                                              |
+
+### `@codemancers/sheets/virtual`
+
+Needs `@tanstack/react-virtual`.
+
+| Export         | What it is                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `VirtualSheet` | `Sheet`, drawing only the rows on screen. It takes the same props. See [Windowing](#windowing). |
 
 ### `@codemancers/sheets/styles.css`
 

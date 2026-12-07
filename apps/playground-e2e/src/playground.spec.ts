@@ -824,6 +824,173 @@ test('loads the next rows near the end, until there are no more', async ({
   await expect(region.getByRole('row')).toHaveCount(501);
 });
 
+test.describe('windowing', () => {
+  const region = '10,000 rows, windowed';
+  const sheet = (page: Page) => demo(page, region).getByRole('table');
+  const scrollTop = (page: Page) =>
+    sheet(page).evaluate((element) => element.scrollTop);
+  const scrollTo = (page: Page, top: number) =>
+    sheet(page).evaluate((element, to) => {
+      element.scrollTop = to;
+    }, top);
+  const scrollToEnd = (page: Page) =>
+    sheet(page).evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+
+  test('draws only the rows on screen', async ({ page }) => {
+    await expect(dataRow(page, region, 0)).toContainText(
+      'Draft the launch post',
+    );
+    // 2,500 rows are loaded, and only those in view are in the page.
+    expect(await demo(page, region).getByRole('row').count()).toBeLessThan(40);
+    // More may come, so the table doesn't know its row count yet.
+    await expect(sheet(page)).toHaveAttribute('aria-rowcount', '-1');
+  });
+
+  test('loads the next rows near the end, until there are no more', async ({
+    page,
+  }) => {
+    await expect(async () => {
+      await scrollToEnd(page);
+      // The header row and all 10,000 rows.
+      await expect(sheet(page)).toHaveAttribute('aria-rowcount', '10001', {
+        timeout: 1000,
+      });
+    }).toPass();
+
+    await scrollToEnd(page);
+    await expect(demo(page, region).getByRole('row').last()).toContainText(
+      '#10000',
+    );
+  });
+
+  test('scrolls back to the top through its ref', async ({ page }) => {
+    await scrollTo(page, 20_000);
+    await expect(dataRow(page, region, 0)).not.toContainText(
+      'Draft the launch post',
+    );
+
+    await demo(page, region)
+      .getByRole('button', { name: 'Back to the top' })
+      .click();
+
+    await expect.poll(() => scrollTop(page)).toBe(0);
+    await expect(dataRow(page, region, 0)).toContainText(
+      'Draft the launch post',
+    );
+  });
+
+  test('scrolls to a highlighted row, and then leaves the view alone', async ({
+    page,
+  }) => {
+    await demo(page, region)
+      .getByRole('button', { name: 'Highlight task 2,000' })
+      .click();
+    const highlighted = demo(page, region).locator('[data-highlighted]');
+    // TanStack Virtual settles its scrolls over frames, slow in busy browsers.
+    const slowExpect = expect.configure({ timeout: 15_000 });
+    await slowExpect(highlighted).toContainText('#2000');
+    await slowExpect(highlighted).toBeInViewport();
+
+    // Away and back: the sheet doesn't pull the view back to the row. A row
+    // scrolling itself into view is the unit tests' to catch.
+    const nearby = (await scrollTop(page)) - 100;
+    await scrollTo(page, 0);
+    await slowExpect(highlighted).not.toBeAttached();
+    await scrollTo(page, nearby);
+    await slowExpect(highlighted).toBeAttached();
+    await page.waitForTimeout(500);
+    expect(Math.abs((await scrollTop(page)) - nearby)).toBeLessThan(30);
+  });
+
+  test('keeps an open editor through a long scroll', async ({ page }) => {
+    await dataRow(page, region, 1).getByRole('cell').first().click();
+    const editor = demo(page, region).getByRole('textbox');
+    await editor.fill('Still here');
+
+    // About 1,500 rows down, of the 2,500 loaded.
+    await scrollTo(page, 50_000);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(40_000);
+    await expect(editor).toBeFocused();
+    await scrollTo(page, 0);
+
+    await expect(editor).toHaveValue('Still here');
+    await expect(editor).toBeFocused();
+  });
+
+  /** The distance from the sheet's start edge to an element's. */
+  const offset = async (page: Page, target: Locator, rtl: boolean) => {
+    const [frame, box] = await Promise.all([
+      sheet(page).boundingBox(),
+      target.boundingBox(),
+    ]);
+    if (!frame || !box) throw new Error('Not on screen');
+    return Math.round(
+      rtl ? frame.x + frame.width - (box.x + box.width) : box.x - frame.x,
+    );
+  };
+
+  // Rows are placed outside the flow: check they line up, both ways round.
+  for (const rtl of [false, true]) {
+    test(`lines the rows up under their headers, title pinned${rtl ? ', right to left' : ''}`, async ({
+      page,
+    }) => {
+      // Room for the pinned title, 320px, and much more to scroll.
+      await page.setViewportSize({ width: 560, height: 800 });
+      if (rtl)
+        await page.getByRole('button', { name: 'Right to left' }).click();
+      const title = dataRow(page, region, 0).getByRole('cell').first();
+      const status = dataRow(page, region, 0).getByRole('cell').nth(1);
+      const statusHeader = demo(page, region).getByRole('columnheader', {
+        name: /^Status/,
+      });
+      expect(await offset(page, title, rtl)).toBe(40);
+      expect(await offset(page, status, rtl)).toBe(
+        await offset(page, statusHeader, rtl),
+      );
+
+      // Further than the sheet is wide.
+      const scrolled = await sheet(page).evaluate(
+        (element, dir) => {
+          element.scrollBy(dir * element.scrollWidth, 0);
+          return Math.abs(element.scrollLeft) > element.clientWidth;
+        },
+        rtl ? -1 : 1,
+      );
+      expect(scrolled).toBe(true);
+      expect(await offset(page, title, rtl)).toBe(40);
+      expect(await offset(page, status, rtl)).toBe(
+        await offset(page, statusHeader, rtl),
+      );
+    });
+  }
+
+  test('resizes a column, rows and all', async ({ page }) => {
+    const handle = demo(page, region).getByRole('separator', {
+      name: 'Resize Status',
+    });
+    const cell = dataRow(page, region, 0).getByRole('cell').nth(1);
+    // The mouse can only reach what's on screen.
+    await handle.scrollIntoViewIfNeeded();
+    const before = await cell.boundingBox();
+    const box = await handle.boundingBox();
+    const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+    const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y, { steps: 5 });
+    await page.mouse.up();
+
+    await expect(handle).toHaveAttribute('aria-valuenow', '300');
+    expect((await cell.boundingBox())?.width).toBeCloseTo(
+      (before?.width ?? 0) + 60,
+      0,
+    );
+  });
+});
+
 test.describe('filtering', () => {
   const region = '1,000 rows';
   // Two header rows (the groups, then the columns), then the data rows.
