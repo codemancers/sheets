@@ -19,10 +19,10 @@ import { SheetRow } from '../ui/sheet-row.js';
 import { SheetShell, type SheetBodyProps } from '../ui/sheet-shell.js';
 
 /**
- * How many rows tall the sheet is taken to be until it's measured, as on
- * the server: the first rows are in the server-rendered HTML.
+ * The sheet's height, in rows, until it's measured, as on the server. The
+ * rows that fill it, and those drawn ahead, are in the server's HTML.
  */
-const FIRST_ROWS = 20;
+const ASSUMED_ROWS_IN_VIEW = 20;
 
 /**
  * `Sheet`, drawing only the rows on screen, with TanStack Virtual: for lists
@@ -103,7 +103,7 @@ function VirtualRows<TData extends RowData>({
     overscan: 5,
     scrollMargin: headerHeight,
     scrollPaddingStart: headerHeight,
-    initialRect: { width: 0, height: FIRST_ROWS * rowHeight },
+    initialRect: { width: 0, height: ASSUMED_ROWS_IN_VIEW * rowHeight },
     rangeExtractor,
     // TanStack Virtual's advice for React 19.
     useFlushSync: false,

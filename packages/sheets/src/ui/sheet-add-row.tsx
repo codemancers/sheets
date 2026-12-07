@@ -19,11 +19,13 @@ export type SheetAddRowProps = {
  */
 export function SheetAddRow({ onClick, disabled, label }: SheetAddRowProps) {
   const labels = useSheetLabels();
-  const place = useContext(SheetWindowContext);
+  const windowing = useContext(SheetWindowContext);
   return (
     <div
       role="row"
-      aria-rowindex={place ? place.headerRows + place.rowCount + 1 : undefined}
+      aria-rowindex={
+        windowing ? windowing.headerRows + windowing.rowCount + 1 : undefined
+      }
       className="grid"
       style={sheetGrid}
     >

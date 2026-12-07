@@ -60,8 +60,8 @@ export function SheetRow<TData extends RowData>({
 }: SheetRowProps<TData>) {
   const cells = row.getVisibleCells();
   const ref = useRef<HTMLDivElement | null>(null);
-  const place = useContext(SheetWindowContext);
-  const scrollsItself = place === null;
+  const windowing = useContext(SheetWindowContext);
+  const scrollsItself = windowing === null;
 
   // Scroll the highlighted row into view on the frame it becomes highlighted.
   // jsdom (vitest) doesn't implement scrollIntoView; guard so tests don't crash.
@@ -80,7 +80,9 @@ export function SheetRow<TData extends RowData>({
     <div
       ref={ref}
       role="row"
-      aria-rowindex={place ? place.headerRows + rowIndex + 1 : undefined}
+      aria-rowindex={
+        windowing ? windowing.headerRows + rowIndex + 1 : undefined
+      }
       aria-current={open || undefined}
       // For tests in apps, which can't see a highlight by its colour.
       data-highlighted={highlight || undefined}

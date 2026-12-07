@@ -83,7 +83,7 @@ export function VirtualDemo() {
           aria-pressed={highlighted}
           onClick={() => setHighlighted(!highlighted)}
         >
-          Highlight task {Number(HIGHLIGHTED).toLocaleString('en')}
+          Highlight task 2,000
         </button>
         <button
           type="button"

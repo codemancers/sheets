@@ -148,11 +148,11 @@ export function SheetShell<TData extends RowData>({
   // table, and the table how many rows it has: -1 while more may come,
   // WAI-ARIA's value for a count that isn't known.
   const headerRows = table.getHeaderGroups().length;
-  const place = useMemo(
+  const windowing = useMemo(
     () => (windowed ? { headerRows, rowCount: rows.length } : null),
     [windowed, headerRows, rows.length],
   );
-  const rowCount =
+  const ariaRowCount =
     !windowed || isLoading || rows.length === 0
       ? undefined
       : onEndReached || isLoadingMore
@@ -169,12 +169,12 @@ export function SheetShell<TData extends RowData>({
   return (
     <SheetLabelsProvider value={text}>
       <AnnounceContext.Provider value={announce}>
-        <SheetWindowContext.Provider value={place}>
+        <SheetWindowContext.Provider value={windowing}>
           <div
             ref={rootRef}
             onScroll={onScroll}
             role="table"
-            aria-rowcount={rowCount}
+            aria-rowcount={ariaRowCount}
             style={columns}
             className={cx(
               // Focus scrolls a cell clear of the pinned columns, except in a

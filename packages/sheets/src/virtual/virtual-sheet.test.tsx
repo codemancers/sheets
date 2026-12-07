@@ -55,9 +55,7 @@ beforeEach(() => {
   );
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(
     function (this: Element) {
-      return isSheet(this)
-        ? this.querySelectorAll('[data-index]').length && totalHeight(this)
-        : 0;
+      return isSheet(this) ? totalHeight(this) : 0;
     },
   );
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(

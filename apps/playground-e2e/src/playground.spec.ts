@@ -888,20 +888,21 @@ test.describe('windowing', () => {
       .getByRole('button', { name: 'Highlight task 2,000' })
       .click();
     const highlighted = demo(page, region).locator('[data-highlighted]');
-    // TanStack Virtual redraws a scroll it made on an animation frame, which
+    // TanStack Virtual settles a scroll it made over animation frames, which
     // a busy headless browser can hold back for seconds.
-    const settled = { timeout: 15_000 };
-    await expect(highlighted).toContainText('#2000', settled);
-    await expect(highlighted).toBeInViewport(settled);
+    const slowExpect = expect.configure({ timeout: 15_000 });
+    await slowExpect(highlighted).toContainText('#2000');
+    await slowExpect(highlighted).toBeInViewport();
 
-    // Away, then back to just above it, where it's drawn again whether or
-    // not the scroll to it had settled. Mounted again, it mustn't pull the
-    // sheet back to itself, which would move it about 100px.
+    // Away, then back to just above it: the sheet scrolled to the row once,
+    // and doesn't pull the view back to it. A row scrolling itself into view
+    // as it's drawn again is the unit tests' to catch: here TanStack
+    // Virtual's own scroll corrections can cancel it.
     const nearby = (await scrollTop(page)) - 100;
     await scrollTo(page, 0);
-    await expect(highlighted).not.toBeAttached(settled);
+    await slowExpect(highlighted).not.toBeAttached();
     await scrollTo(page, nearby);
-    await expect(highlighted).toBeAttached(settled);
+    await slowExpect(highlighted).toBeAttached();
     await page.waitForTimeout(500);
     expect(Math.abs((await scrollTop(page)) - nearby)).toBeLessThan(30);
   });

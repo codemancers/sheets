@@ -30,7 +30,7 @@ export function SheetHeader<TData extends RowData>({
   // One per header, so a column dragged in one sheet can't land in another.
   const dragged = useRef<string | null>(null);
   const pinned = table.getIsSomeColumnsPinned('start');
-  const place = useContext(SheetWindowContext);
+  const windowing = useContext(SheetWindowContext);
   return (
     <DraggedColumnContext.Provider value={dragged}>
       <div
@@ -41,7 +41,7 @@ export function SheetHeader<TData extends RowData>({
           <div
             key={headerGroup.id}
             role="row"
-            aria-rowindex={place ? index + 1 : undefined}
+            aria-rowindex={windowing ? index + 1 : undefined}
             className="grid"
             style={sheetGrid}
           >
