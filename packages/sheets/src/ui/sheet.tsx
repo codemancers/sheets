@@ -4,10 +4,12 @@ import { cx } from './cx.js';
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   type CSSProperties,
   type ReactNode,
+  type Ref,
 } from 'react';
 import type { RowData } from '@tanstack/react-table';
 import type { SheetInstance } from '../hooks/use-sheet.js';
@@ -18,6 +20,7 @@ import { SheetLoading } from './sheet-loading.js';
 import { SheetHeader } from './sheet-header.js';
 import { AnnounceContext } from './sheet-column-move.js';
 import { SheetRow } from './sheet-row.js';
+import { useEndReached } from './use-end-reached.js';
 import {
   defaultSheetLabels,
   SheetLabelsProvider,
@@ -80,6 +83,16 @@ export type SheetProps<TData extends RowData> = {
    * `SheetColumnsMenu`. The state is TanStack's `columnVisibility`.
    */
   enableColumnHiding?: boolean;
+  /**
+   * Called once the sheet is scrolled within 500px of its end, and again after
+   * the row count changes or a scroll away and back, but not while loading.
+   * Pass it only while there's more to load.
+   */
+  onEndReached?: () => void;
+  /** The next rows are on their way: shows placeholder rows after the rows. */
+  isLoadingMore?: boolean;
+  /** The root element, which scrolls: e.g. `scrollTo({ top: 0 })`. */
+  ref?: Ref<HTMLDivElement>;
 };
 
 export function Sheet<TData extends RowData>({
@@ -97,6 +110,9 @@ export function Sheet<TData extends RowData>({
   enableColumnOrdering,
   enableColumnPinning,
   enableColumnHiding,
+  onEndReached,
+  isLoadingMore = false,
+  ref,
 }: SheetProps<TData>) {
   const { table, cellStatus, rowChanges } = instance;
   // Apps usually pass labels inline, a new object on every render. Keep the
@@ -139,6 +155,7 @@ export function Sheet<TData extends RowData>({
   // offsets. The style below sets the same values when the sheet renders, for
   // server-rendered HTML and for columns being hidden, shown, moved or pinned.
   const rootRef = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => rootRef.current as HTMLDivElement, []);
   useLayoutEffect(() => {
     const writeColumnVars = () => {
       const root = rootRef.current;
@@ -160,11 +177,19 @@ export function Sheet<TData extends RowData>({
   const rows =
     top.length || bottom.length ? [...top, ...center, ...bottom] : center;
 
+  const onScroll = useEndReached(rootRef, {
+    onEndReached,
+    isLoading,
+    isLoadingMore,
+    rowCount: rows.length,
+  });
+
   return (
     <SheetLabelsProvider value={text}>
       <AnnounceContext.Provider value={announce}>
         <div
           ref={rootRef}
+          onScroll={onScroll}
           role="table"
           style={columns}
           className={cx(
@@ -215,18 +240,27 @@ export function Sheet<TData extends RowData>({
                 )}
               </SheetEmpty>
             ) : (
-              rows.map((row, idx) => (
-                <SheetRow
-                  key={row.id}
-                  row={row}
-                  rowIndex={idx}
-                  rowHeight={rowHeight}
-                  highlight={highlightedRowId === row.id}
-                  open={openRowId === row.id}
-                  cellStatus={cellStatus}
-                  rowChanges={rowChanges}
-                />
-              ))
+              <>
+                {rows.map((row, idx) => (
+                  <SheetRow
+                    key={row.id}
+                    row={row}
+                    rowIndex={idx}
+                    rowHeight={rowHeight}
+                    highlight={highlightedRowId === row.id}
+                    open={openRowId === row.id}
+                    cellStatus={cellStatus}
+                    rowChanges={rowChanges}
+                  />
+                ))}
+                {isLoadingMore && (
+                  <SheetLoading
+                    columnCount={table.getVisibleLeafColumns().length}
+                    rowCount={2}
+                    rowHeight={rowHeight}
+                  />
+                )}
+              </>
             )}
           </div>
           {!isLoading && onAddRow && (

@@ -74,6 +74,18 @@ When you make a choice that a future contributor would question, add it here.
 - **The add-row button follows the last row,** rather than being pinned to the bottom of the sheet, and sits in the row-number column, where the next row's number would be. It belongs with the rows it adds to, and on a short list a pinned footer left a gap above it. On a long list, you scroll to the end to reach it.
 - **No empty gridlines below the last row.** When the rows don't fill the sheet, the space below them stays blank, since empty cells would look like rows that exist.
 
+## Loading more rows
+
+TanStack Table's [virtualized infinite scrolling example](https://tanstack.com/table/latest/docs/framework/react/examples/virtualized-infinite-scrolling) is the pattern: the app fetches pages, and the table asks for the next one near the end. Its guide and examples don't cover the choices below, so each one names where it comes from.
+
+- **The names are the standard ones.** `onEndReached` is React Native's [list callback](https://reactnative.dev/docs/virtualizedlist#onendreached), and TanStack Query's [infinite queries guide](https://tanstack.com/query/latest/docs/framework/react/guides/infinite-queries) uses it to load the next page. `isLoadingMore` sits beside `isLoading`.
+- **The app decides whether to fetch,** by passing `onEndReached` only while there's a page to fetch and nothing fetching. There's no "has more" prop. TanStack Query's guide makes the same check inside the handler, since only one fetch can run at a time, but the sheet calls once each time it reaches the end: a call the handler turned down would leave it waiting until it's scrolled away and back. With no handler there's no call to lose, and the sheet calls as soon as one is passed.
+- **Called once until the rows change, as React Native does.** React Native calls `onEndReached` once for a given content length, and again after the list is scrolled away from the end and back. The row count stands in for the content length (ours), so the placeholder rows, which change the height, don't call it again. Loading ending doesn't either: a page that failed leaves the same rows, and calling straight away would fetch it again and again. Scrolling away and back retries it.
+- **Within 500px of the end, checked on every scroll and whenever the rows, the loading state or the handler change.** That's TanStack's example. Checking when rows arrive matters: rows that don't fill the sheet can't be scrolled, so nothing else would reach the end. The 500px is fixed (ours), where React Native has `onEndReachedThreshold`; no app has needed another value. The callback takes no arguments (ours), where React Native passes `{ distanceFromEnd }`.
+- **Not while loading, and not before the sheet is laid out** (ours). A sheet with no height, as in jsdom or while hidden, has nothing to measure.
+- **A `ref`, not a reset prop.** Scrolling back to the top for a new search is up to the app, in the handler that changes it, as TanStack's example does when the sort changes. React 19 takes `ref` as a prop, and it reaches the root, which is what scrolls.
+- **Two placeholder rows while loading** (ours), the same ones as the loading state.
+
 ## Accessibility and languages
 
 - **ARIA table roles and announcements:**

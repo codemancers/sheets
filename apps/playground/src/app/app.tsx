@@ -9,6 +9,7 @@ import { RtlContext } from './direction';
 import { AddRowDemo } from './demos/add-row-demo';
 import { EditingDemo } from './demos/editing-demo';
 import { LargeDemo } from './demos/large-demo';
+import { LoadMoreDemo } from './demos/load-more-demo';
 import { SortingDemo } from './demos/sorting-demo';
 import { StatesDemo } from './demos/states-demo';
 
@@ -253,6 +254,13 @@ function App() {
             description="Sorted and filtered in the browser, the default: filter Title by its text, and Status and Owner by their values. Grouped headers, and a header that renders markup; columns move within their group. No virtualization yet, so every row is rendered."
           >
             <LargeDemo />
+          </Demo>
+          <Demo
+            id="load-more"
+            title="Loading as you scroll"
+            description="Rows come from a pretend server, 50 at a time: scrolling near the end loads the next 50 (onEndReached and isLoadingMore), with placeholder rows while they load. 500 in all."
+          >
+            <LoadMoreDemo />
           </Demo>
         </main>
       </div>

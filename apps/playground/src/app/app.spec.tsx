@@ -14,6 +14,7 @@ describe('App', () => {
       'Adding rows',
       'Loading and empty states',
       '1,000 rows',
+      'Loading as you scroll',
     ]) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
     }
