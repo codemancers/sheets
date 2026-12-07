@@ -438,8 +438,7 @@ test.describe('reordering columns', () => {
     ).toBeDisabled();
   });
 
-  // Due's header is markup, an <abbr>, so the column is named by its
-  // meta.label, not its id.
+  // Due's header is an <abbr>, so the column is named by its meta.label.
   test('names a column with a markup header by its label', async ({ page }) => {
     await handle(page, large, 'Due date').click();
 

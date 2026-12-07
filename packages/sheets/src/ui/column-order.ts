@@ -8,11 +8,8 @@ type SheetColumn<TData extends RowData> = Column<SheetFeatures, TData, unknown>;
 export type MoveSide = 'before' | 'after';
 
 /**
- * A column's name in the sheet's own text, as in "Sort Title": its
- * `meta.label`, else its header when that's text, else its id. A header may
- * render anything, so TanStack's column visibility guide suggests a text
- * label in `meta` for naming columns in menus. Read without typing `meta`,
- * as `isFixed` explains.
+ * A column's name, as in "Sort Title": its `meta.label`, else its text
+ * header, else its id. `meta` is read untyped, as `isFixed` explains.
  */
 export function columnLabel<TData extends RowData>(column: SheetColumn<TData>) {
   const meta: unknown = column.columnDef.meta;

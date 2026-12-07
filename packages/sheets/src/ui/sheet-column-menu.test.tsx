@@ -185,8 +185,7 @@ describe('column menu', () => {
   });
 });
 
-// A header that renders markup, such as a name and a button, isn't a name
-// the sheet can use in its menus or for assistive tech.
+// A header that renders markup isn't a name the sheet can use.
 describe('column names', () => {
   type Person = { id: string; first_name: string; last_name: string };
   const person = createColumnHelper<SheetFeatures, Person>();
