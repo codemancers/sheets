@@ -7,9 +7,20 @@ type SheetColumn<TData extends RowData> = Column<SheetFeatures, TData, unknown>;
 /** Where a column lands next to another, in the column order. */
 export type MoveSide = 'before' | 'after';
 
-/** A column's name in the sheet's own text, as in "Sort Title". */
+/**
+ * A column's name, as in "Sort Title": its `meta.label`, else its text
+ * header, else its id. `meta` is read untyped, as `isFixed` explains.
+ */
 export function columnLabel<TData extends RowData>(column: SheetColumn<TData>) {
-  // The header itself may render anything.
+  const meta: unknown = column.columnDef.meta;
+  if (
+    typeof meta === 'object' &&
+    meta !== null &&
+    'label' in meta &&
+    typeof meta.label === 'string' &&
+    meta.label
+  )
+    return meta.label;
   return typeof column.columnDef.header === 'string'
     ? column.columnDef.header
     : column.id;

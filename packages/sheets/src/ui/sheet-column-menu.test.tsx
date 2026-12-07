@@ -5,6 +5,7 @@ import { textFilter } from '../hooks/filters.js';
 import { useSheet, type SheetFeatures } from '../hooks/use-sheet.js';
 import { Sheet } from './sheet.js';
 import { SheetColumnsMenu } from './sheet-columns-menu.js';
+import { SheetEditableTextCell } from './cells/editable-text-cell.js';
 
 type Row = { id: string; a: string; b: string; c: string };
 const columnHelper = createColumnHelper<SheetFeatures, Row>();
@@ -181,5 +182,65 @@ describe('column menu', () => {
     openMenu('Fields');
     fireEvent.click(screen.getByRole('checkbox', { name: 'B' }));
     expect(headers()).toEqual(['A', 'C']);
+  });
+});
+
+// A header that renders markup isn't a name the sheet can use.
+describe('column names', () => {
+  type Person = { id: string; first_name: string; last_name: string };
+  const person = createColumnHelper<SheetFeatures, Person>();
+  const peopleColumns = (meta?: { label: string }) =>
+    person.columns([
+      person.accessor('first_name', {
+        header: () => (
+          <span>
+            First name{' '}
+            <button type="button" aria-label="Field settings">
+              ⚙
+            </button>
+          </span>
+        ),
+        filterFn: textFilter,
+        meta,
+        cell: ({ getValue }) => <SheetEditableTextCell value={getValue()} />,
+      }),
+      person.accessor('last_name', { header: 'Last name' }),
+    ]);
+  const people = [{ id: '1', first_name: 'Ada', last_name: 'Lovelace' }];
+
+  function PeopleSheet({ meta }: { meta?: { label: string } }) {
+    const sheet = useSheet({
+      columns: peopleColumns(meta),
+      data: people,
+      getRowId: (row) => row.id,
+    });
+    return <Sheet instance={sheet} enableColumnOrdering enableColumnHiding />;
+  }
+
+  it("names a column by its meta.label when its header isn't text", () => {
+    render(<PeopleSheet meta={{ label: 'First name' }} />);
+
+    for (const name of [
+      'Sort First name',
+      'Filter First name',
+      'Move First name',
+      'First name options',
+    ])
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(
+      screen.getByRole('separator', { name: 'Resize First name' }),
+    ).toBeTruthy();
+    openMenu('Columns');
+    expect(screen.getByRole('checkbox', { name: 'First name' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ada' }));
+    expect(screen.getByRole('textbox', { name: 'First name' })).toBeTruthy();
+  });
+
+  it('falls back to the column id with neither', () => {
+    render(<PeopleSheet />);
+
+    expect(
+      screen.getByRole('button', { name: 'Sort first_name' }),
+    ).toBeTruthy();
   });
 });

@@ -103,6 +103,15 @@ How the pieces fit together:
 
 Columns are plain TanStack column definitions, and TanStack's [column docs](https://tanstack.com/table/latest/docs/guide/column-defs) apply as they are. `meta`, `size`/`minSize`/`maxSize`, `enableSorting`, `sortFn`, `filterFn`, `header` functions and group columns all work. Define columns outside the component, or memoise them, as TanStack recommends.
 
+**A column's name.** The sheet names a column in its menus, and in the names of its buttons and editors, such as "Sort Title". It uses the column's `meta.label`, else its `header` when that's text, else its id. A `header` that renders markup isn't a name, so give that column a label, as TanStack's [column visibility guide](https://tanstack.com/table/latest/docs/framework/react/guide/column-visibility) suggests. If your app types `meta`, add `label?: string` to its type.
+
+```tsx
+task.accessor('due', {
+  header: () => <abbr title="Due date">Due</abbr>,
+  meta: { label: 'Due date' },
+});
+```
+
 Build the array with the helper's `columns()`, as above: it keeps each column's own value type, and TanStack's types reject a plain array of accessor columns. Without a column helper, type the array as `SheetColumnDef<Task>[]`.
 
 A column without a `cell` renders its value as padded text. For anything else, render one of the built-in cells or your own markup:
