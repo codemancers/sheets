@@ -84,20 +84,14 @@ export type SheetProps<TData extends RowData> = {
    */
   enableColumnHiding?: boolean;
   /**
-   * Called once when the sheet is scrolled within 500px of its end, such as
-   * to load the next rows, and again after the row count changes or after
-   * it's scrolled away from the end and back. Pass it only while there's
-   * more to load and nothing loading: it's called as soon as it's passed if
-   * the sheet is near its end. Not called while `isLoading` or
-   * `isLoadingMore` is set.
+   * Called once the sheet is scrolled within 500px of its end, and again after
+   * the row count changes or a scroll away and back, but not while loading.
+   * Pass it only while there's more to load.
    */
   onEndReached?: () => void;
   /** The next rows are on their way: shows placeholder rows after the rows. */
   isLoadingMore?: boolean;
-  /**
-   * The sheet's root element, which is what scrolls, e.g. to scroll back to
-   * the top with `scrollTo({ top: 0 })`.
-   */
+  /** The root element, which scrolls: e.g. `scrollTo({ top: 0 })`. */
   ref?: Ref<HTMLDivElement>;
 };
 
