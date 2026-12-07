@@ -16,10 +16,7 @@ const TOTAL = 500;
 const PAGE = 50;
 const SERVER = makeTasks(TOTAL);
 
-/**
- * Rows from a pretend server, a page at a time: the sheet asks for the next
- * page when it's scrolled near its end.
- */
+/** Rows from a pretend server, a page at a time. */
 export function LoadMoreDemo() {
   const rtl = useContext(RtlContext);
   const [loaded, setLoaded] = useState(PAGE);

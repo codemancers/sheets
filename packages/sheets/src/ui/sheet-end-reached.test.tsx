@@ -60,7 +60,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Scrolls the sheet to `top`, as a person would. */
 function scrollTo(top: number) {
   const sheet = screen.getByRole('table');
   scrollTops.set(sheet, top);
@@ -120,8 +119,6 @@ describe('reaching the end', () => {
     expect(onEndReached).not.toHaveBeenCalled();
   });
 
-  // Rows that don't fill the sheet can't be scrolled, so nothing else would
-  // reach the end again.
   it('calls again when new rows still leave it near the end', () => {
     size.content = 300;
     const onEndReached = vi.fn();
@@ -144,8 +141,6 @@ describe('reaching the end', () => {
     expect(onEndReached).toHaveBeenCalledTimes(2);
   });
 
-  // As the README does: no handler while a fetch runs, so a call can't be
-  // lost to one.
   it('calls when a handler is passed while it is near the end', () => {
     size.content = 300;
     const onEndReached = vi.fn();
@@ -157,14 +152,12 @@ describe('reaching the end', () => {
     expect(onEndReached).toHaveBeenCalledTimes(1);
   });
 
-  // A page that fails leaves the same rows. Calling again straight away would
-  // fetch it again, and again.
+  // A failed page leaves the same rows.
   it("doesn't call again when loading ends with the same rows", () => {
     size.content = 300;
     const onEndReached = vi.fn();
     const rows = rowsFrom(5);
-    // As the README does: a new function on every render, and none while a
-    // fetch runs.
+    // As in the README: a new function each render, and none while fetching.
     const { rerender } = render(
       <EndReachedSheet rows={rows} onEndReached={() => onEndReached()} />,
     );
