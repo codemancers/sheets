@@ -90,7 +90,7 @@ flowchart TD
 
 `SheetCell` wraps each cell in `SheetCellProvider` with `{ rowId, columnId, columnLabel, cellStatus, rowChanges }`. A cell reads it with `useSheetCellScope()`, or with `useSheetCellEditing(schema)`, which builds the editing behaviour on top. Apps don't pass ids to cells.
 
-`columnLabel` is the column's header when that's a string, and the column id otherwise. Editors use it as their accessible name.
+`columnLabel` is the column's `meta.label`, else its header when that's a string, else the column id, from the same function (`src/ui/column-order.ts`) as every other name the sheet gives a column. Editors use it as their accessible name.
 
 Outside a `Sheet`, for example in a test, there's no context. The hooks then do nothing: a schema isn't checked, and nothing is staged or reported.
 
