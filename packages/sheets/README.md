@@ -445,7 +445,7 @@ const sheet = useSheet({ columns, data: tasks, getRowId: (task) => task.id, manu
 
 ## Windowing
 
-For tens of thousands of rows, `VirtualSheet` draws only the rows on screen, with [TanStack Virtual](https://tanstack.com/virtual/latest), as TanStack Table's [virtualization guide](https://tanstack.com/table/latest/docs/guide/virtualization) does. It takes `Sheet`'s props, loading as you scroll included. It has its own entry point, so only apps that use it install TanStack Virtual:
+For tens of thousands of rows, `VirtualSheet` draws only the rows on screen, with [TanStack Virtual](https://tanstack.com/virtual/latest), as TanStack Table's [virtualization guide](https://tanstack.com/table/latest/docs/framework/react/guide/virtualization) does. It takes `Sheet`'s props, loading as you scroll included. It has its own entry point, so only apps that use it install TanStack Virtual:
 
 ```sh
 pnpm add @tanstack/react-virtual
