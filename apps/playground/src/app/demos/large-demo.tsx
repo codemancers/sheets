@@ -34,6 +34,8 @@ const columns = task.columns([
       task.accessor('owner', { header: 'Owner', filterFn: valuesFilter }),
       task.accessor('due', {
         header: () => <abbr title="Due date">Due</abbr>,
+        // The header is markup, so the column's name in menus is given.
+        meta: { label: 'Due date' },
         size: 120,
       }),
     ]),

@@ -9,6 +9,7 @@ import { SheetTextCell } from './cells/text-cell.js';
 import { SheetRowNumber } from './sheet-row-number.js';
 import { SheetSpacerColumn } from './sheet-spacer-column.js';
 import { pinnedCell, sheetGrid } from './grid.js';
+import { columnLabel } from './column-order.js';
 import {
   cellStatusKey,
   type CellStatusState,
@@ -102,11 +103,7 @@ export function SheetRow<TData extends RowData>({
           isFirstCol={idx === 0}
           rowId={row.id}
           columnId={cell.column.id}
-          columnLabel={
-            typeof cell.column.columnDef.header === 'string'
-              ? cell.column.columnDef.header
-              : cell.column.id
-          }
+          columnLabel={columnLabel(cell.column)}
           cellStatus={cellStatus}
           rowChanges={rowChanges}
           status={cellStatus?.statuses[cellStatusKey(row.id, cell.column.id)]}

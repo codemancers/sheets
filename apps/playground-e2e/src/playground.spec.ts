@@ -438,6 +438,16 @@ test.describe('reordering columns', () => {
     ).toBeDisabled();
   });
 
+  // Due's header is markup, an <abbr>, so the column is named by its
+  // meta.label, not its id.
+  test('names a column with a markup header by its label', async ({ page }) => {
+    await handle(page, large, 'Due date').click();
+
+    await expect(
+      page.getByRole('dialog', { name: 'Move Due date' }),
+    ).toBeVisible();
+  });
+
   test('moves a column within its group', async ({ page }) => {
     await handle(page, large, 'Title').click();
     const menu = page.getByRole('dialog', { name: 'Move Title' });
